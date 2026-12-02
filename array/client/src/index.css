@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Compact mode: short windows (laptops) shrink spacing so the dashboard still fits without scrolling. */
+@custom-variant short (@media (max-height: 800px));
+
+/* Design tokens: Teal Cards (see specs/SPEC.md → Design direction) */
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --color-bg: #F1F5F9;
+  --color-surface: #FFFFFF;
+  --color-line: #E2E8F0;
+  --color-line-strong: #CBD5E1;
+  --color-divider: #EEF2F6;
+  --color-occupied: #E5E7EB;
+  --color-ink: #0F1F26;
+  --color-ink-2: #475569;
+  --color-ink-3: #64748B;
+  --color-accent: #0B6B5B;
+  --color-accent-hover: #09564A;
+  --color-tint: #E3F3EE;
+  --color-tint-line: #B7DDD1;
+  --color-brand-dark: #07403E;
+  --color-brand: #0E6B5C;
+  /* Login screen only */
+  --color-login-bg: #0C3834;
+  --color-login-shape: #124842;
+  --color-login-panel: #24514A;
+  --color-login-field: #163A34;
+  --color-mint: #7CC9BE;
+  --color-success: #047857;
+  --color-success-dot: #059669;
+  --color-danger: #B91C1C;
+  --color-danger-dot: #DC2626;
+}

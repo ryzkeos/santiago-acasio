@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" role="img" aria-label="No cover available">
+  <rect width="200" height="300" fill="#F1F3FA"/>
+  <rect x="20" y="20" width="160" height="260" rx="6" fill="none" stroke="#16193A" stroke-width="4"/>
+  <path d="M70 150h60M100 120v60" stroke="#16193A" stroke-width="6" stroke-linecap="round" opacity="0"/>
+  <text x="100" y="158" font-family="Arial, sans-serif" font-size="18" fill="#4A5072" text-anchor="middle">NO COVER</text>
+</svg>

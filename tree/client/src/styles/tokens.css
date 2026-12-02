@@ -1,0 +1,56 @@
+:root {
+  --color-primary: #2f5bea;
+  --color-primary-hover: #1e40af;
+  --color-primary-tint: #eef2fe;
+  --color-focus-ring: #dce5fd;
+  --color-secondary-bg: #fff;
+  --color-secondary-border: #d5dae1;
+  --color-bg: #f6f7f9;
+  --color-surface: #fff;
+  --color-subtle: #f1f3f6;
+  --color-text: #14171f;
+  --color-label: #3a4150;
+  --color-muted: #5b6372;
+  --color-border: #e3e6eb;
+  --color-divider: #eef0f3;
+  --color-input-border: #d5dae1;
+  --color-error: #b42318;
+  --color-error-border: #f1c4bf;
+  --color-error-bg: #fef3f2;
+  --color-success: #157f3c;
+  --color-backdrop: rgb(20 23 31 / 45%);
+
+  --node-root-fill: #14171f;
+  --node-fill: #fff;
+  --node-stroke: #9aa3b2;
+  --node-path-fill: #fdecea;
+  --node-path-stroke: #d92d20;
+  --node-selected-fill: #d92d20;
+  --edge-color: #c3c9d3;
+  --edge-path-color: #d92d20;
+
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --node-r: 20px;
+  --root-r: 30px;
+  --leaf-gap: 90px;
+  --level-gap: 160px;
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --control-h: 38px;
+  --control-h-sm: 34px;
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-dialog: 10px;
+  --shadow-pop: 0 8px 24px rgb(20 23 31 / 12%);
+  --shadow-dialog: 0 16px 40px rgb(20 23 31 / 25%);
+}

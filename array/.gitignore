@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+server/parking.db
+server/parking.db-*
+.DS_Store
+.playwright-mcp

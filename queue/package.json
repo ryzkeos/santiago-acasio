@@ -1,0 +1,13 @@
+{
+  "name": "comic-book-collectors-sales-system",
+  "private": true,
+  "workspaces": ["server", "client"],
+  "scripts": {
+    "dev": "concurrently -n server,client \"npm:dev -w server\" \"npm:dev -w client\"",
+    "test": "npm test -w server",
+    "seed": "npm run seed -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

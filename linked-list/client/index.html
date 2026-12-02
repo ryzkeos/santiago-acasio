@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tracklink: playlists you can see inside</title>
+    <meta name="description" content="Upload your band's songs, build playlists and watch each one work as a doubly linked list." />
+    <meta name="theme-color" content="#0E0F12" />
+    <link
+      rel="icon"
+      href="/favicon.svg" type="image/svg+xml"
+    />
+    <!-- set the theme before the first paint so there is no flash -->
+    <script>
+      try {
+        var saved = localStorage.getItem('tracklink-theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

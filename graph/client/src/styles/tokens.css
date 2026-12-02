@@ -1,0 +1,66 @@
+/* Design A — "Modern minimal workspace". */
+:root {
+  /* Colours */
+  --color-primary: #1D4ED8;
+  --color-primary-hover: #1E40AF;
+  --color-primary-tint: #EEF3FF;
+  --color-secondary: #18181B;
+  --color-bg: #F6F6F3;
+  --color-surface: #FFFFFF;
+  --color-map-bg: #FBFBF9;
+  --color-map-grid: #EDEDE8;
+  --color-map-water: #D6E4F0;
+  --color-text: #18181B;
+  --color-label: #3F3F3B;
+  --color-muted: #5C5C57;
+  --color-disabled: #76766F;
+  --color-border: #E3E3DE;
+  --color-input-border: #D6D6D0;
+  --color-divider: #EFEFEA;
+  --color-error: #B42318;
+  --color-success: #15803D;
+
+  /* Map vertices and routes */
+  --color-vertex-buyer: #1D4ED8;
+  --color-vertex-match: #18181B;
+  --color-vertex-seller: #FFFFFF;
+  --color-vertex-seller-stroke: #9F9F98;
+  --color-vertex-seller-label: #3F3F46;
+  --color-route: #B5B5AD;
+  --color-edge-label: #55554F;
+  --color-route-shortest: #D92D20;
+  --color-row-selected: #FFF5F4;
+
+  /* Typography */
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 15px;
+  --fs-xl: 17px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 24px;
+  --space-aside-gap: 28px;
+
+  /* Shape */
+  --radius: 8px;
+  --radius-lg: 10px;
+  --control-h: 38px;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
