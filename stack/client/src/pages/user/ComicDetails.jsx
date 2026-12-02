@@ -58,6 +58,9 @@ export default function ComicDetails() {
             >
               {inPile ? 'In your reading pile' : 'Add to reading pile'}
             </button>
+            {comic.description && (
+              <p className="mt-5 max-w-prose text-[15px] leading-relaxed text-soft">{comic.description}</p>
+            )}
             <dl className="mt-6 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3 border-t border-border pt-6">
               {fields.map(([k, v]) => (
                 <div key={k} className="contents">
@@ -66,9 +69,7 @@ export default function ComicDetails() {
                 </div>
               ))}
             </dl>
-            <p className="mt-6 text-[15px] leading-relaxed">
-              {comic.description || <span className="text-muted">No description yet.</span>}
-            </p>
+            {!comic.description && <p className="mt-6 text-[15px] text-muted">No description yet.</p>}
           </div>
         </div>
       )}
