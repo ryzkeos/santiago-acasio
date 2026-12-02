@@ -5,13 +5,14 @@ import { SECTIONS, ordinal, slotCode } from '../format.js';
 const TYPE_ICON = { MOTORCYCLE: BikeIcon, ELECTRIC: BoltIcon, CAR: CarIcon };
 
 // Floor overview: floor tabs, one row per vehicle type, slot tiles, legend.
-// Props: { map, floor, setFloor, justIssued, highlight, onPick, readOnly = false, fill = true, className }
+// Props: { map, floor, setFloor, justIssued, highlight, onPick, onSelect, readOnly = false, fill = true, className }
 //   map        [{ floor, MOTORCYCLE: [...], ELECTRIC: [...], CAR: [...] }]; a slot is null or a vehicle record
 //   justIssued ticket number of the last ticket this staff member issued (gets the accent ring)
 //   highlight  { floor, type, slots: [2, 4, 6] } from Check Availability, or null
 //   onPick     (type, floor, slot) called when a free tile is clicked
+//   onSelect   (vehicle) called when an occupied tile is clicked (opens the slot dialog)
 //   fill       true = the three rows stretch to fill the card (dashboard); false = rows keep their natural height (admin map)
-export default function FloorMap({ map, floor, setFloor, justIssued, highlight, onPick, readOnly = false, fill = true, className = '' }) {
+export default function FloorMap({ map, floor, setFloor, justIssued, highlight, onPick, onSelect, readOnly = false, fill = true, className = '' }) {
   const floorData = map?.[floor - 1];
 
   let free = 0;
@@ -80,17 +81,20 @@ export default function FloorMap({ map, floor, setFloor, justIssued, highlight, 
                     if (vehicle) {
                       const isNew = !readOnly && vehicle.ticketNo === justIssued;
                       return (
-                        <div
+                        <button
                           key={slot}
+                          type="button"
                           title={`${vehicle.plateNo} (${vehicle.ticketNo})`}
-                          className={`flex h-[clamp(3.5rem,calc(16vh_-_4.5rem),6.5rem)] short:h-11 flex-col items-center justify-center gap-0.5 rounded-lg border border-line-strong bg-occupied px-1 ${isNew ? 'ring-2 ring-inset ring-accent' : ''}`}
+                          aria-label={`${s.label} slot ${slot}, occupied by ${vehicle.plateNo}. View details`}
+                          onClick={() => onSelect?.(vehicle)}
+                          className={`flex h-[clamp(3.5rem,calc(16vh_-_4.5rem),6.5rem)] short:h-11 flex-col items-center justify-center gap-0.5 rounded-lg border border-line-strong bg-occupied px-1 hover:border-accent ${isNew ? 'ring-2 ring-inset ring-accent' : ''}`}
                         >
                           <span className="flex items-center gap-1.5 text-[15px] font-bold text-ink-2">
                             <TypeIcon className="size-4" />
                             {code}
                           </span>
                           <span className="max-w-full truncate text-xs text-ink-2">{vehicle.plateNo}</span>
-                        </div>
+                        </button>
                       );
                     }
 

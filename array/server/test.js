@@ -53,3 +53,14 @@ expect('spaceLabel',                 () => {
   if (got !== '1st Floor > CAR > Slot 3') throw new Error(got);
   return got;
 });
+
+// Fees: every started hour counts, minimum 1 hour
+const { computeFee } = require('./rates');
+const at = (min) => new Date(Date.UTC(2026, 0, 1, 0, min)).toISOString();
+const t0 = at(0);
+expect('fee 0 min car = 1h = 40',       () => { const f = computeFee('CAR', t0, at(0));        if (f.amount !== 40) throw new Error(JSON.stringify(f)); });
+expect('fee 60 min car = 1h = 40',      () => { const f = computeFee('CAR', t0, at(60));       if (f.amount !== 40) throw new Error(JSON.stringify(f)); });
+expect('fee 70 min car = 2h = 80',      () => { const f = computeFee('CAR', t0, at(70));       if (f.amount !== 80) throw new Error(JSON.stringify(f)); });
+expect('fee 130 min motorcycle = 3h = 60', () => { const f = computeFee('MOTORCYCLE', t0, at(130)); if (f.amount !== 60) throw new Error(JSON.stringify(f)); });
+expect('fee 61 min electric = 2h = 60', () => { const f = computeFee('ELECTRIC', t0, at(61));   if (f.amount !== 60) throw new Error(JSON.stringify(f)); });
+expect('release returns the receipt',   () => { const v = lot.issueTicket({ ...car, plateNo: 'RCP 1', floor: 3, slot: 1 }, 1); const r = lot.releaseSlot(v.ticketNo, 1, 'Juan'); if (r.amount !== 40 || r.releasedBy !== 'Juan') throw new Error(JSON.stringify(r)); return r.amount; });

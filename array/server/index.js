@@ -58,7 +58,7 @@ app.post('/api/parking/issue', staffOnly, (req, res) => {
 app.post('/api/parking/release', staffOnly, (req, res) => {
   const ticketNo = normalizeTicketNo(req.body?.ticketNo);
   if (!ticketNo) throw err('Enter a ticket number.', 400);
-  res.json(releaseSlot(ticketNo, req.user.id));
+  res.json(releaseSlot(ticketNo, req.user.id, req.user.fullName));
 });
 
 // M7 · admin staff routes. db.js only ever touches rows with role = 'STAFF', so the admin account
