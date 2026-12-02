@@ -1,16 +1,8 @@
 import { formatMoney } from '../api.js';
 
-const arrow = (
-  <svg className="queue-arrow" width="28" height="16" viewBox="0 0 28 16" fill="none" stroke="currentColor"
-    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M2 8h22M18 2l6 6-6 6" />
-  </svg>
-);
-
-/** Shows one queue as a linked list. Position 1 is the head (front). */
+/** Shows one queue as a line of tickets. Position 1 is the head (front). */
 export default function QueueView({ title, queue, actionLabel, onAction, canAct, timeField }) {
   const { size, isEmpty, front, items } = queue;
-  const last = items.length - 1;
   const itemTotal = items.reduce((total, order) => total + (order.itemCount || 0), 0);
 
   return (
@@ -42,22 +34,18 @@ export default function QueueView({ title, queue, actionLabel, onAction, canAct,
         <div className="queue-empty">No Queue Yet</div>
       ) : (
         <>
-          <div className="card">
-            <div className="queue-strip">
-              {items.map((order, i) => (
-                <div className="queue-cell" key={order.id}>
-                  <div className="queue-tag">{i === 0 && 'Front (Head)'}</div>
-                  <div className="queue-row">
-                    <div className={`queue-node${i === 0 ? ' queue-node-front' : ''}`}>
-                      <strong>{order.orderNo}</strong>
-                      <span>{order.customerName}</span>
-                      <span className="muted">{formatMoney(order.totalCents)}</span>
-                    </div>
-                    {i < last && arrow}
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="tickets">
+            {items.map((order, i) => (
+              <article className={`ticket${i === 0 ? ' ticket-front' : ''}`} key={order.id}>
+                <span className="ticket-tag">{i === 0 ? 'Now Serving' : `Position ${i + 1}`}</span>
+                <strong className="ticket-no">{order.orderNo}</strong>
+                <span>{order.customerName}</span>
+                <span className="ticket-foot">
+                  <span>Items: {order.itemCount}</span>
+                  <span>{formatMoney(order.totalCents)}</span>
+                </span>
+              </article>
+            ))}
           </div>
 
           <table className="table">

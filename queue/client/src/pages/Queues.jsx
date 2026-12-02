@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, formatMoney } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import QueueView from '../components/QueueView.jsx';
+import Ticket from '../components/Ticket.jsx';
 
 const EMPTY = { size: 0, isEmpty: true, front: null, items: [] };
 const POLL_MS = 2000;
@@ -11,6 +12,7 @@ export default function Queues() {
   const canAct = user.role === 'clerk';
   const [queues, setQueues] = useState({ onProcess: EMPTY, claim: EMPTY });
   const [message, setMessage] = useState(null); // { kind: 'success' | 'error', text }
+  const [ticket, setTicket] = useState(null);
 
   const refresh = useCallback(() => api.get('/queues').then(setQueues).catch(() => {}), []);
 
@@ -24,6 +26,7 @@ export default function Queues() {
     try {
       const res = await api.post(path);
       setMessage({ kind: 'success', text: describe(res) });
+      setTicket(res);
     } catch (err) {
       setMessage({ kind: 'error', text: err.message });
     }
@@ -57,6 +60,9 @@ export default function Queues() {
       </div>
       {message && (
         <p className={message.kind === 'error' ? 'error' : 'success'} role="status">{message.text}</p>
+      )}
+      {ticket && (
+        <Ticket order={ticket.order} sale={ticket.sale} clerk={user.fullName} onClose={() => setTicket(null)} />
       )}
       <QueueView title="On Process" queue={queues.onProcess} actionLabel="Process Next Order"
         onAction={processNext} canAct={canAct} timeField="createdAt" />
