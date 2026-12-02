@@ -10,16 +10,26 @@ let db = null;
 const GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Romance'];
 const CATEGORIES = ['Manga', 'Manhwa', 'American Comics', 'Graphic Novel', 'Webtoon'];
 const COMICS = [
-  ['Akira', 'Katsuhiro Otomo', 'Kodansha', 'Action', 'Manga', 1982],
-  ['Watchmen', 'Alan Moore', 'DC Comics', 'Drama', 'Graphic Novel', 1986],
-  ['Berserk', 'Kentaro Miura', 'Hakusensha', 'Fantasy', 'Manga', 1989],
-  ['Ultimate Spider-Man', 'Brian Michael Bendis', 'Marvel Comics', 'Action', 'American Comics', 2000],
-  ['One Piece', 'Eiichiro Oda', 'Shueisha', 'Adventure', 'Manga', 1997],
-  ['The Spirit', 'Will Eisner', 'Quality Comics', 'Drama', 'American Comics', 1940],
-  ['Saga', 'Brian K. Vaughan', 'Image Comics', 'Fantasy', 'American Comics', 2012],
-  ['Lore Olympus', 'Rachel Smythe', 'Webtoon', 'Romance', 'Webtoon', 2018],
-  ['Solo Leveling', 'Chugong', 'D&C Media', 'Action', 'Manhwa', 2018],
-  ['Spy x Family', 'Tatsuya Endo', 'Shueisha', 'Comedy', 'Manga', 2019],
+  ['Akira', 'Katsuhiro Otomo', 'Kodansha', 'Action', 'Manga', 1982,
+    'In Neo-Tokyo, a biker gang leader gains destructive psychic powers, and his best friend must stop the city from tearing itself apart.'],
+  ['Watchmen', 'Alan Moore', 'DC Comics', 'Drama', 'Graphic Novel', 1986,
+    'Retired masked heroes investigate the murder of one of their own and uncover a conspiracy that rewrites what heroism means.'],
+  ['Berserk', 'Kentaro Miura', 'Hakusensha', 'Fantasy', 'Manga', 1989,
+    'A lone mercenary with a giant sword fights his way through a dark medieval world haunted by the betrayal of his closest friend.'],
+  ['Ultimate Spider-Man', 'Brian Michael Bendis', 'Marvel Comics', 'Action', 'American Comics', 2000,
+    'A modern retelling of Peter Parker’s origin: a teenager juggles school, family and a fresh set of powers in a reimagined Marvel universe.'],
+  ['One Piece', 'Eiichiro Oda', 'Shueisha', 'Adventure', 'Manga', 1997,
+    'A rubber-bodied pirate captain and his growing crew sail the Grand Line hunting the legendary treasure that will crown him king of the pirates.'],
+  ['The Spirit', 'Will Eisner', 'Quality Comics', 'Drama', 'American Comics', 1940,
+    'A presumed-dead detective returns as a masked vigilante, fighting crime in Central City with wit rather than superpowers.'],
+  ['Saga', 'Brian K. Vaughan', 'Image Comics', 'Fantasy', 'American Comics', 2012,
+    'Two soldiers from warring races fall in love, have a child, and flee across a wild science-fantasy galaxy with bounty hunters on their heels.'],
+  ['Lore Olympus', 'Rachel Smythe', 'Webtoon', 'Romance', 'Webtoon', 2018,
+    'A modern retelling of Greek myth: Hades, the lonely king of the underworld, and Persephone, a naive spring goddess, find unexpected love.'],
+  ['Solo Leveling', 'Chugong', 'D&C Media', 'Action', 'Manhwa', 2018,
+    'The world’s weakest hunter awakens a mysterious system that lets him grow stronger with every dungeon he clears, alone.'],
+  ['Spy x Family', 'Tatsuya Endo', 'Shueisha', 'Comedy', 'Manga', 2019,
+    'A master spy builds a fake family to complete his mission, unaware his wife is an assassin and his daughter can read minds.'],
 ];
 
 // Seed covers live in server/uploads/seed/<slug>.jpg (not in git). A missing file shows the pastel block.
@@ -40,11 +50,10 @@ export async function init(database, seedAdmin) {
   if (stacks.genres.isEmpty()) seed('genres', GENRES.map((n) => ({ name: n })));
   if (stacks.categories.isEmpty()) seed('categories', CATEGORIES.map((n) => ({ name: n })));
   if (stacks.comics.isEmpty()) {
-    seed('comics', COMICS.map(([title, author, publisher, genre, category, release_year]) => ({
-      title, author, publisher, release_year,
+    seed('comics', COMICS.map(([title, author, publisher, genre, category, release_year, description]) => ({
+      title, author, publisher, release_year, description,
       genre_id: idByName('genres', genre) ?? stacks.genres.peek().id,
       category_id: idByName('categories', category) ?? stacks.categories.peek().id,
-      description: null,
       cover_image: seedCover(title),
     })));
   }

@@ -11,7 +11,7 @@ export default function RecentPanel() {
   return (
     <section aria-label="Recently viewed" className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
-        <span className="text-xs font-bold tracking-[1px] text-muted">RECENTLY VIEWED</span>
+        <span className="text-xs font-bold tracking-[1px] text-muted">Recently Viewed</span>
         <button type="button" onClick={recent.clear} className="text-xs font-bold text-danger">
           Clear
         </button>

@@ -23,7 +23,7 @@ export default function FilterBar({ genres, value, onChange }) {
   return (
     <aside className="border-border px-4 pt-6 sm:px-10 md:w-[250px] md:shrink-0 md:overflow-y-auto md:border-r md:py-8 md:pr-6">
       <div className="flex flex-col gap-1.5">
-        <div className={label}>GENRE</div>
+        <div className={label}>Genre</div>
         <ul className="flex flex-wrap gap-1 md:flex-col">
           {genreButton('', 'All genres')}
           {genres.map((g) => genreButton(String(g.id), g.name))}
@@ -37,7 +37,7 @@ export default function FilterBar({ genres, value, onChange }) {
 export function CategorySelect({ categories, value, onChange }) {
   return (
     <label className={`flex w-full flex-col gap-1.5 sm:w-56 ${label}`}>
-      CATEGORY
+      Category
       <select
         value={value}
         onChange={(e) => onChange('category', e.target.value)}

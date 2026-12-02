@@ -61,7 +61,7 @@ export default function ComicDetails() {
             <dl className="mt-6 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3 border-t border-border pt-6">
               {fields.map(([k, v]) => (
                 <div key={k} className="contents">
-                  <dt className="text-xs font-bold tracking-[1px] text-muted uppercase">{k}</dt>
+                  <dt className="text-xs font-bold tracking-[1px] text-muted">{k}</dt>
                   <dd className="text-[15px]">{v}</dd>
                 </div>
               ))}
