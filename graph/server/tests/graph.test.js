@@ -19,6 +19,42 @@ function buildDemoGraph() {
   return g;
 }
 
+describe('allSimplePaths', () => {
+  test('lists every simple route, shortest first, without repeating a vertex', () => {
+    const g = buildDemoGraph();
+    const routes = g.allSimplePaths('YOU', 'S5');
+    expect(routes[0].path).toEqual(['YOU', 'S1', 'S5']);
+    expect(routes[0].km).toBeCloseTo(6.0);
+    expect(routes.length).toBeGreaterThan(3);
+    expect(new Set(routes.map((r) => r.path.join('>'))).size).toBe(routes.length);
+    for (const r of routes) {
+      expect(new Set(r.path).size).toBe(r.path.length);
+      expect(r.path[0]).toBe('YOU');
+      expect(r.path.at(-1)).toBe('S5');
+    }
+    const kms = routes.map((r) => r.km);
+    expect(kms).toEqual([...kms].sort((a, b) => a - b));
+    expect(routes.map((r) => r.path.join('>'))).toContain('YOU>S2>S3>S5');
+  });
+
+  test('its first route agrees with dijkstra', () => {
+    const g = buildDemoGraph();
+    const { distances } = g.dijkstra('YOU');
+    for (const t of ['S3', 'S4', 'S6', 'S7']) {
+      expect(g.allSimplePaths('YOU', t)[0].km).toBeCloseTo(distances.get(t));
+    }
+  });
+
+  test('the limit keeps the shortest routes; unreachable gives none; source equals target gives one', () => {
+    const g = buildDemoGraph();
+    const all = g.allSimplePaths('YOU', 'S5');
+    expect(g.allSimplePaths('YOU', 'S5', 2)).toEqual(all.slice(0, 2));
+    expect(g.allSimplePaths('YOU', 'S8')).toEqual([]);
+    expect(g.allSimplePaths('YOU', 'YOU')).toEqual([{ path: ['YOU'], km: 0 }]);
+    expect(() => g.allSimplePaths('YOU', 'NOPE')).toThrow();
+  });
+});
+
 describe('WeightedGraph structure', () => {
   test('addVertex adds a vertex', () => {
     const g = new WeightedGraph();

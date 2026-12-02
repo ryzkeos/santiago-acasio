@@ -3,20 +3,20 @@ import Header from './components/Header.jsx';
 import BuyerPanel from './components/BuyerPanel.jsx';
 import SellerPanel from './components/SellerPanel.jsx';
 import ResultsTable from './components/ResultsTable.jsx';
-import DijkstraPanel from './components/DijkstraPanel.jsx';
+import RoutesPanel from './components/RoutesPanel.jsx';
 import MapPanel from './components/MapPanel.jsx';
 import StatusBar from './components/StatusBar.jsx';
+import AuthPage from './components/AuthPage.jsx';
 import * as api from './services/api.js';
 import { buildCatalog } from './services/catalog.js';
 
-const EMPTY_BUYER = { name: '', contact: '', businessName: '', lookingFor1: '', lookingFor2: '' };
-const EMPTY_SELLER = { name: '', contact: '', address: '', businessName: '', listings: [{ title: '', price: '' }] };
+const EMPTY_BUYER = { lookingFor1: '', lookingFor2: '' };
+const EMPTY_SELLER = { address: '', businessName: '', listings: [{ title: '', price: '' }] };
 const MAX_LISTINGS = 5;
 const MIN_PIN_GAP_UNITS = 30;
 
 const MSG = {
   required: 'Please fill in all required fields.',
-  contact: 'Please enter a valid contact number.',
   title: 'Please enter a comic title.',
   pin: 'Please pin your location first.',
   price: 'Please enter a valid price.',
@@ -27,26 +27,17 @@ const MSG = {
 
 const normalize = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 
-function validContact(contact) {
-  const c = contact.trim();
-  if (!/^[+\d][\d\s-]*$/.test(c) || c.length > 20) return false;
-  const digits = c.replace(/\D/g, '').length;
-  return digits >= 7 && digits <= 15;
-}
-
-// Same order as the server: required -> contact -> Looking For 1 -> pin.
+// Name and contact come from the account. Order as the server: Looking For 1 -> pin.
 function validateBuyerForm(buyer, pin) {
-  if (!buyer.name.trim() || !buyer.contact.trim()) return MSG.required;
-  if (!validContact(buyer.contact)) return MSG.contact;
   if (!buyer.lookingFor1.trim()) return MSG.title;
   if (!pin) return MSG.pin;
   return null;
 }
 
-function validateSellerForm(seller, pin) {
-  const { name, contact, address, businessName, listings } = seller;
-  if (![name, contact, address, businessName].every((v) => v.trim())) return MSG.required;
-  if (!validContact(contact)) return MSG.contact;
+// The business name is only asked for when the account has none.
+function validateSellerForm(seller, pin, user) {
+  const { address, businessName, listings } = seller;
+  if (!address.trim() || (!user.businessName && !businessName.trim())) return MSG.required;
   if (listings.some((l) => !l.title.trim())) return MSG.required;
   for (const l of listings) {
     const price = l.price.trim() === '' ? NaN : Number(l.price);
@@ -57,7 +48,7 @@ function validateSellerForm(seller, pin) {
   return null;
 }
 
-export default function App() {
+function Dashboard({ user, onUserChange, onSignOut }) {
   const [graph, setGraph] = useState(null);
   const [sellers, setSellers] = useState([]);
   const [shopId, setShopId] = useState(null);
@@ -70,6 +61,8 @@ export default function App() {
   const [pinMode, setPinMode] = useState(null);
   const [search, setSearch] = useState(null);
   const [selectedSellerId, setSelectedSellerId] = useState(null);
+  const [routeIndex, setRouteIndex] = useState(0);
+  const [panelsOpen, setPanelsOpen] = useState(true);
   const [status, setStatus] = useState({ tone: 'info', text: 'Ready.' });
   const [busy, setBusy] = useState(false);
 
@@ -87,6 +80,15 @@ export default function App() {
   useEffect(() => {
     setSelectedSellerId(search?.nearest?.sellerId ?? null);
   }, [search]);
+
+  // Picking another seller (or searching again) goes back to its recommended route.
+  useEffect(() => {
+    setRouteIndex(0);
+  }, [selectedSellerId, search]);
+
+  const selectedRow = search?.results.find((r) => r.sellerId === selectedSellerId) ?? null;
+  const routes = selectedRow?.routes ?? [];
+  const activeRoute = routes[routeIndex] ?? routes[0] ?? null;
 
   const displayedGraph = search?.graph ?? graph;
   const nextLabel = `S${Math.max(0, ...(graph?.vertices ?? []).map((v) => v.sellerId ?? 0)) + 1}`;
@@ -144,7 +146,7 @@ export default function App() {
   }
 
   async function saveSeller() {
-    const msg = validateSellerForm(seller, sellerPin);
+    const msg = validateSellerForm(seller, sellerPin, user);
     if (msg) return say('error', msg);
     setBusy(true);
     try {
@@ -160,6 +162,7 @@ export default function App() {
       say('success', 'Seller details saved.');
       setGraph(await api.getGraph());
       setSellers(await api.getSellers());
+      onUserChange(await api.me());
     } catch (err) {
       say('error', err.message);
     } finally {
@@ -208,7 +211,7 @@ export default function App() {
         id = (await api.createBuyer({ ...buyer, ...buyerPin })).buyer.id;
         setBuyerId(id);
       }
-      await api.saveResult({ buyerId: id, sellerId: selectedSellerId });
+      await api.saveResult({ buyerId: id, sellerId: selectedSellerId, path: activeRoute?.path });
       say('success', 'Result saved.');
     } catch (err) {
       say('error', err.message);
@@ -219,7 +222,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <Header mode={mode} onModeChange={changeMode} />
+      <Header mode={mode} onModeChange={changeMode} user={user} onSignOut={onSignOut} />
 
       <div className="layout">
         <aside className="aside">
@@ -238,6 +241,7 @@ export default function App() {
           />
           ) : (
           <SellerPanel
+            user={user}
             seller={seller}
             onChange={updateSeller}
             onListingChange={updateListing}
@@ -254,50 +258,78 @@ export default function App() {
         </aside>
 
         <main className="main-wrap">
-          <div className={`main${search?.dijkstra ? ' main--search' : ''}`}>
-            <section className="card map-card" aria-labelledby="map-heading">
-              <div className="card-head">
-                <h2 id="map-heading" className="section-heading">Map</h2>
-                <ul className="legend">
-                  <li><span className="legend-dot legend-dot--buyer" />You</li>
-                  <li><span className="legend-dot legend-dot--match" />Has your comic</li>
-                  <li><span className="legend-dot legend-dot--seller" />Other shop</li>
-                  <li className="legend-optional"><span className="legend-line legend-line--route" />Route (km)</li>
-                  <li><span className="legend-line" />Shortest route</li>
-                </ul>
-              </div>
-              <MapPanel
-                graph={displayedGraph}
-                search={search}
-                buyerPin={buyerPin}
-                sellerPin={sellerPin}
-                pinMode={pinMode}
-                onPin={handlePin}
-                sellers={sellers}
-                shopId={shopId}
-                onShop={setShopId}
-              />
-            </section>
+          {/* The map fills the whole stage; the legend, Results and Available Routes float on top of it. */}
+          <section className="stage" aria-label="Map">
+            <MapPanel
+              graph={displayedGraph}
+              search={search}
+              activePath={activeRoute?.path ?? null}
+              buyerPin={buyerPin}
+              sellerPin={sellerPin}
+              pinMode={pinMode}
+              onPin={handlePin}
+              sellers={sellers}
+              shopId={shopId}
+              onShop={setShopId}
+            />
 
-            <div className="results">
-              <ResultsTable
-                search={search}
-                selectedSellerId={selectedSellerId}
-                onSelect={setSelectedSellerId}
-                onSave={saveResult}
-                busy={busy}
-              />
+            <ul className="legend map-legend">
+              <li><span className="legend-dot legend-dot--buyer" />You</li>
+              <li><span className="legend-dot legend-dot--match" />Has Your Comic</li>
+              <li><span className="legend-dot legend-dot--seller" />Other Shop</li>
+              <li className="legend-optional"><span className="legend-line legend-line--route" />Route (km)</li>
+              <li><span className="legend-line" />Selected Route</li>
+            </ul>
+
+            <div className="floating">
+              <button type="button" className="btn btn--secondary btn--inline floating-toggle" aria-expanded={panelsOpen} onClick={() => setPanelsOpen((o) => !o)}>
+                {panelsOpen ? 'Hide Panels' : 'Show Panels'}
+              </button>
+              {panelsOpen && (
+                <>
+                  <div className="results">
+                    <ResultsTable
+                      search={search}
+                      selectedSellerId={selectedSellerId}
+                      onSelect={setSelectedSellerId}
+                      onSave={saveResult}
+                      busy={busy}
+                    />
+                  </div>
+                  <div className="routes">
+                    <RoutesPanel seller={selectedRow} routes={routes} selectedIndex={routeIndex} onSelect={setRouteIndex} />
+                  </div>
+                </>
+              )}
             </div>
-            {search?.dijkstra && (
-              <div className="dijkstra">
-                <DijkstraPanel search={search} />
-              </div>
-            )}
-          </div>
+          </section>
         </main>
       </div>
 
       <StatusBar status={status} graph={displayedGraph} />
     </div>
   );
+}
+
+export default function App() {
+  const [user, setUser] = useState(undefined); // undefined = checking, null = signed out
+
+  useEffect(() => {
+    api.setUnauthenticatedHandler(() => setUser(null));
+    api.me().then(setUser).catch(() => setUser(null));
+  }, []);
+
+  async function signOut() {
+    try {
+      await api.logout();
+    } catch {
+      // Even if the request fails, return to the sign-in page.
+    }
+    setUser(null);
+  }
+
+  if (user === undefined) return <div className="auth" aria-busy="true" />;
+  if (user === null) return <AuthPage onAuthed={setUser} />;
+  // Keyed by account so signing out or switching accounts starts from clean state.
+  return <Dashboard key={user.id} user={user} onUserChange={setUser} onSignOut={signOut} />;
 }

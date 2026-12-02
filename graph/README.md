@@ -4,7 +4,9 @@ Comic Book Finder connects buyers who want a comic with sellers who have it. Sel
 
 > **Prototype note:** the graph is drawn over a static map image. Distances are graph weights in kilometres, not real road distances.
 
-This is a DSA school project demonstrated on a desktop browser. There is no login. Buyer and seller share one screen.
+This is a DSA school project demonstrated on a desktop browser. Everyone creates an account (name, contact no., optional business name, username, password) and signs in before using the app. One account type covers both roles: a signed-in user can find comics and can also list one store. The sign-in gate is enforced by the API (every `/api` route except `/api/health` and `/api/auth/*` returns 401 without a session), not just by the UI.
+
+Passwords are hashed with scrypt, sessions are stored in SQLite and sent as an HttpOnly cookie that lasts 7 days. An existing database gains the account columns automatically on startup; `npm run seed` also deletes all accounts.
 
 ## Requirements
 
@@ -28,17 +30,11 @@ npm run dev      # http://localhost:3000 (Express + Vite middleware, hot reload)
 
 On startup the server creates missing tables but never seeds. If there are no sellers it logs `Database is empty. Run "npm run seed" to load demo data.`
 
-## Map background image
+## Map
 
-The map image `client/public/map.png` (an OpenStreetMap export of about 10 km × 6 km around Cubao, QC) is **included in the repo**, so the demo works right after `npm install`. There is nothing to download or set up. If the file is ever missing, the map falls back to a plain grid.
+The map is a live, zoomable OpenStreetMap (Leaflet) of about 10 km × 6 km around Cubao, QC. The graph is drawn on top and follows the map as you pan and zoom. Map tiles come from `tile.openstreetmap.org`, so the demo needs an internet connection for the live tiles. `client/public/map.png` (a static export of the same area) sits underneath as an offline fallback, so shops, routes and pinning still work without a connection, just on the flat image.
 
-Only follow these steps if you want a different area:
-
-1. Go to https://www.openstreetmap.org, click **Share** (right sidebar), choose **Image** with format **PNG**, and tick **Set custom dimensions**.
-2. Drag the box over an area exactly **10 km wide × 6 km tall** (the app uses 100 map units = 1 km on a 1000 × 600 map). Example around Cubao, QC: West 121.006, East 121.098, South 14.593, North 14.647.
-3. Download it and save it as `client/public/map.png`. Reload the page. `npm run build` copies it into `client/dist`. The seed shops are placed on streets of the included image, so a different area means new shop coordinates in `server/src/db/seedData.js`.
-
-Keep the "© OpenStreetMap contributors" credit that the export prints in its bottom-right corner (the OSM licence requires it). Do not crop it off.
+Graph vertices and pins are stored in map units (100 units = 1 km). The seeded shops are on a 1000 × 600 grid. `client/src/services/geo.js` converts units to real coordinates, with (0, 0) at the north-west corner of the box West 121.006, East 121.098, South 14.593, North 14.647. A pin can be placed anywhere on the map: far outside that box the units just become large (or negative) numbers, the server only refuses non-integers or values beyond ±10,000,000 units, and distances stay graph weights (a straight line scaled to km), so they drift from real distances the further you are from Cubao. Databases created before this change had `CHECK` limits on x and y; they are rebuilt without those limits, keeping all rows, the first time the server opens them.
 
 ## How it works
 
@@ -74,7 +70,7 @@ Sort Results by Distance  (unreachable last)
 Express API Response  { results, unreachable, nearest, dijkstra, graph }
       |
       v
-React Results Table + SVG Map (red nearest route) + dijkstra() panel
+React Results Table + Available Routes + Map (red selected route)
 ```
 
 Ranking comes from the graph only, never from straight-line distance, SQL sorting, or the frontend. The frontend renders what the API returns.
@@ -177,9 +173,9 @@ Base path `/api`, JSON in and out. Errors use `{ "error": { "code", "message" } 
 | POST | `/api/sellers` | `{ name, contact, address, businessName, x, y, listings: [{ title, price }] }` | 201 `{ seller, edges }` | 400, 409 `DUPLICATE_SELLER`, 409 `LOCATION_OVERLAP`, 503 |
 | POST | `/api/buyers` | `{ name, contact, businessName?, lookingFor1, lookingFor2?, x, y }` | 201 `{ buyer }` | 400, 409 `LOCATION_OVERLAP` |
 | POST | `/api/search` | same as POST /api/buyers (not persisted) | 200 search response (`status`: `OK`, `NO_MATCH`, `NO_ROUTE`) | 400, 409 `LOCATION_OVERLAP`, 503 |
-| POST | `/api/results` | `{ buyerId, sellerId }` | 201 `{ savedResult }` | 400, 404, 409 `NOT_A_MATCH`, 409 `NO_ROUTE`, 503 |
+| POST | `/api/results` | `{ buyerId, sellerId, path? }` | 201 `{ savedResult }` | 400, 404, 409 `NOT_A_MATCH`, 409 `NO_ROUTE`, 409 `INVALID_ROUTE`, 503 |
 
-`POST /api/results` re-runs the search for the saved buyer and saves only if the seller is a reachable match.
+`POST /api/results` re-runs the search for the saved buyer and saves only if the seller is a reachable match. Each reachable row of a search response has `routes`: every simple route from the buyer to that seller (`WeightedGraph.allSimplePaths`, at most 50), shortest first, with only the first marked `recommended`. `path` picks one of them; omit it to save the recommended route, and a path that is not one of the routes is rejected with `INVALID_ROUTE`.
 
 ## Tests
 
@@ -190,6 +186,7 @@ npm run test
 Vitest, server side only, in `server/tests/`:
 
 - `graph.test.js`, `geometry.test.js`: graph invariants, Dijkstra distances/paths/ties, unreachable vertices, k-nearest, edge weights.
+- `auth.test.js`: password hashing, sessions, sign-up/in/out, the 401 gate.
 - `db.test.js`: schema, non-destructive open, seed, repository functions, graph rebuild from SQLite.
 - `discovery.test.js`: matching (case-insensitive, OR), ordering, unreachable rows, temporary `YOU` cleanup.
 - `api.test.js`: every endpoint, validation, error codes, duplicate and overlap handling.
@@ -203,7 +200,7 @@ Vitest, server side only, in `server/tests/`:
 5. Pin the buyer in Pedro Cruz, San Juan (about x 230, y 320), left of S2 and S4.
 6. Click **Find**.
 7. Results are sorted by road distance: S7 Longbox Lane 4.1 km, S5 Northside Variants 4.2 km, S6 Speech Bubble Co. 6.8 km, and S8 Barracks Back Issues marked Unreachable. S9 does not list either title, so it is excluded.
-8. Open the `dijkstra()` panel. Show the visit order and the dist/prev table, then point to `WeightedGraph.js` (`Map<id, Map<neighbor, km>>`) and the linear-selection loop.
+8. Point to `WeightedGraph.js` (`Map<id, Map<neighbor, km>>`), the linear-selection loop in `dijkstra()`, and `allSimplePaths()` behind the Available Routes list. The API response still carries the `dijkstra` visit order and dist/prev tables, but the UI no longer shows them.
 9. Show an indirect route: S6's path is You → S4 → S7 → S6. The direct S4–S6 road winds around Wack Wack and is 4.6 km, but S4 → S7 → S6 is only 4.4 km.
 10. The nearest route You → S4 → S7 is red and passes through the intermediate seller S4, which doesn't stock either comic.
 11. Select a row → **Save result** → "Result saved."

@@ -1,5 +1,11 @@
 const GENERIC = 'Something went wrong. Please try again.';
 
+let onUnauthenticated = () => {};
+/** Called when any data request comes back 401, so the app can return to the sign-in page. */
+export const setUnauthenticatedHandler = (fn) => {
+  onUnauthenticated = fn;
+};
+
 async function request(path, body) {
   let res;
   try {
@@ -18,6 +24,7 @@ async function request(path, body) {
     // Non-JSON body: handled below.
   }
   if (!res.ok) {
+    if (res.status === 401 && data?.error?.code === 'UNAUTHENTICATED' && !path.startsWith('/auth/')) onUnauthenticated();
     throw { code: data?.error?.code ?? 'INTERNAL_ERROR', message: data?.error?.message ?? GENERIC };
   }
   if (data === null) throw { code: 'NETWORK', message: GENERIC };
@@ -30,3 +37,8 @@ export const createSeller = (body) => request('/sellers', body);
 export const createBuyer = (body) => request('/buyers', body);
 export const search = (body) => request('/search', body);
 export const saveResult = ({ buyerId, sellerId }) => request('/results', { buyerId, sellerId });
+
+export const me = async () => (await request('/auth/me')).user;
+export const signup = async (body) => (await request('/auth/signup', body)).user;
+export const login = async (body) => (await request('/auth/login', body)).user;
+export const logout = () => request('/auth/logout', {});

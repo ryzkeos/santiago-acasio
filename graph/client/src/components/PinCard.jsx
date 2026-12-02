@@ -10,7 +10,7 @@ export default function PinCard({ pin, pinning, onPin, hint }) {
           <circle cx="12" cy="10" r="2.5" />
         </svg>
         <div className="pin-card-text">
-          <span className="pin-card-title">Location pinned</span>
+          <span className="pin-card-title">Location Pinned</span>
           <span className="mono-hint">{km(pin.x)}, {km(pin.y)} km</span>
         </div>
         <button type="button" className="btn btn--link btn--inline" onClick={onPin}>Move</button>
@@ -20,7 +20,7 @@ export default function PinCard({ pin, pinning, onPin, hint }) {
   return (
     <div className="pin-idle">
       <button type="button" className="btn btn--secondary" onClick={onPin}>
-        {pinning ? 'Click map…' : 'Pin location'}
+        {pinning ? 'Click Map…' : 'Pin Location'}
       </button>
       {!pinning && hint && <span className="mono-hint">{hint}</span>}
     </div>

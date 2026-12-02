@@ -186,6 +186,48 @@ export class WeightedGraph {
   }
 
   /**
+   * Every simple route (no repeated vertex) from source to target, found by depth-first search with
+   * backtracking and sorted shortest first (ties: fewer hops). Only the first `limit` routes are returned;
+   * the search also stops after a fixed number of steps so a dense graph cannot hang the server.
+   * @param {string} source Source vertex id.
+   * @param {string} target Target vertex id.
+   * @param {number} [limit] Maximum routes returned.
+   * @returns {{path: string[], km: number}[]} [] if the target is unreachable.
+   * @throws {Error} If either vertex is missing.
+   * Time: O(number of simple paths * V), bounded by STEP_BUDGET. Space: O(V + routes).
+   */
+  allSimplePaths(source, target, limit = 50) {
+    if (!this.hasVertex(source)) throw new Error(`Unknown source vertex: ${source}`);
+    if (!this.hasVertex(target)) throw new Error(`Unknown target vertex: ${target}`);
+    if (source === target) return [{ path: [source], km: 0 }];
+
+    const STEP_BUDGET = 200000;
+    let steps = 0;
+    const found = [];
+    const path = [source];
+    const onPath = new Set(path);
+    const walk = (u, km) => {
+      for (const [v, w] of this.adjacency.get(u)) {
+        if (++steps > STEP_BUDGET) return;
+        if (onPath.has(v)) continue;
+        path.push(v);
+        if (v === target) {
+          found.push({ path: [...path], km: km + w });
+        } else {
+          onPath.add(v);
+          walk(v, km + w);
+          onPath.delete(v);
+        }
+        path.pop();
+      }
+    };
+    walk(source, 0);
+
+    found.sort((a, b) => a.km - b.km || a.path.length - b.path.length);
+    return found.slice(0, limit);
+  }
+
+  /**
    * Rebuilds the path from source to target by walking `previous` backwards.
    * @param {Map<string, string|null>} previous The `previous` map from dijkstra().
    * @param {string} source Source vertex id.

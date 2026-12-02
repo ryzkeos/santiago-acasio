@@ -31,6 +31,11 @@ export function findSellerByBusinessKey(db, key) {
   return db.prepare('SELECT id FROM sellers WHERE business_key = ?').get(key);
 }
 
+/** @returns {object|undefined} The store owned by the account, if any. */
+export function findSellerByOwner(db, userId) {
+  return db.prepare('SELECT id FROM sellers WHERE owner_user_id = ?').get(userId);
+}
+
 /** @returns {object|undefined} The seller (with listings) or undefined. */
 export function getSeller(db, id) {
   return listSellers(db).find((s) => s.id === id);
@@ -59,8 +64,8 @@ export function insertSellerWithListingsAndEdges(db, seller, listings, edges) {
   const run = db.transaction(() => {
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO sellers (name, contact, address, business_name, business_key, x, y, auto_connect)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO sellers (name, contact, address, business_name, business_key, x, y, auto_connect, owner_user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         seller.name,
@@ -71,8 +76,13 @@ export function insertSellerWithListingsAndEdges(db, seller, listings, edges) {
         seller.x,
         seller.y,
         seller.autoConnect === false ? 0 : 1,
+        seller.ownerUserId ?? null,
       );
     const id = Number(lastInsertRowid);
+    // The store's business name becomes the account's if the account had none.
+    if (seller.ownerUserId) {
+      db.prepare('UPDATE users SET business_name = ? WHERE id = ? AND business_name IS NULL').run(seller.businessName, seller.ownerUserId);
+    }
     const addListing = db.prepare('INSERT INTO listings (seller_id, title, title_key, price) VALUES (?, ?, ?, ?)');
     for (const l of listings) addListing.run(id, l.title, l.titleKey, l.price);
     const addEdge = db.prepare('INSERT INTO edges (a_id, b_id, km) VALUES (?, ?, ?)');
@@ -86,8 +96,8 @@ export function insertSellerWithListingsAndEdges(db, seller, listings, edges) {
 export function insertBuyer(db, buyer) {
   const { lastInsertRowid } = db
     .prepare(
-      `INSERT INTO buyers (name, contact, business_name, looking_for_1, looking_for_2, x, y)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO buyers (name, contact, business_name, looking_for_1, looking_for_2, x, y, user_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       buyer.name,
@@ -97,6 +107,7 @@ export function insertBuyer(db, buyer) {
       buyer.lookingFor2 ?? null,
       buyer.x,
       buyer.y,
+      buyer.userId ?? null,
     );
   return Number(lastInsertRowid);
 }

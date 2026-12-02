@@ -1,9 +1,9 @@
 const MODES = [
-  { id: 'buyer', label: 'Find a comic' },
-  { id: 'seller', label: 'List my store' },
+  { id: 'buyer', label: 'Find A Comic' },
+  { id: 'seller', label: 'List My Store' },
 ];
 
-function LogoMark() {
+export function LogoMark() {
   return (
     <svg className="logo-mark" width="30" height="30" viewBox="0 0 72 72" aria-hidden="true">
       <rect width="72" height="72" rx="16" fill="#18181B" />
@@ -16,7 +16,7 @@ function LogoMark() {
   );
 }
 
-export default function Header({ mode, onModeChange }) {
+export default function Header({ mode, onModeChange, user, onSignOut }) {
   return (
     <header className="app-header">
       <div className="brand">
@@ -36,7 +36,11 @@ export default function Header({ mode, onModeChange }) {
           </button>
         ))}
       </nav>
-      <span className="app-badge">Prototype · distances are graph weights</span>
+      <span className="app-badge">Prototype · Distances Are Graph Weights</span>
+      <div className="account">
+        <span className="account-name">{user.name}</span>
+        <button type="button" className="btn btn--secondary btn--inline" onClick={onSignOut}>Sign Out</button>
+      </div>
     </header>
   );
 }

@@ -1,4 +1,4 @@
-import { BUYER_VERTEX_ID, K_NEAREST } from '../config.js';
+import { BUYER_VERTEX_ID, K_NEAREST, MAX_ROUTES } from '../config.js';
 import { WeightedGraph } from '../graph/WeightedGraph.js';
 import { kNearest, edgeWeightKm } from '../graph/geometry.js';
 import { normalizeTitle } from './titles.js';
@@ -34,7 +34,20 @@ export function toSnapshot(graph, matchingIds = new Set()) {
   return { vertices, edges };
 }
 
-function row(seller, matches, distance, path) {
+/**
+ * Every route to one seller as the API returns it: shortest first, only the first marked recommended.
+ * The Dijkstra path is moved to the front when another route ties with it, so "recommended" always
+ * matches the row's own path.
+ */
+function toRoutes(found, bestPath) {
+  const routes = found.map((r) => ({ path: r.path, distanceKm: round1(r.km), recommended: false }));
+  const i = routes.findIndex((r) => r.path.join('>') === bestPath.join('>'));
+  if (i > 0 && routes[i].distanceKm === routes[0].distanceKm) routes.unshift(...routes.splice(i, 1));
+  if (routes.length > 0) routes[0].recommended = true;
+  return routes;
+}
+
+function row(seller, matches, distance, path, routes = []) {
   const reachable = Number.isFinite(distance);
   return {
     sellerId: seller.id,
@@ -46,6 +59,7 @@ function row(seller, matches, distance, path) {
     matches,
     distanceKm: reachable ? round1(distance) : null,
     path: reachable ? path : [],
+    routes,
     reachable,
     _d: distance,
   };
@@ -75,6 +89,7 @@ export function search({ graph, sellers, buyer }) {
   const { x, y } = buyer;
   let run;
   let snapshot;
+  const routesBySeller = new Map();
   try {
     graph.addVertex(BUYER_VERTEX_ID, { x, y, kind: 'buyer' });
     const candidates = sellers.filter((s) => s.autoConnect).map((s) => ({ id: s.id, x: s.x, y: s.y }));
@@ -83,6 +98,9 @@ export function search({ graph, sellers, buyer }) {
     }
     run = graph.dijkstra(BUYER_VERTEX_ID);
     snapshot = toSnapshot(graph, new Set(matching.map((m) => m.seller.id)));
+    for (const { seller } of matching) {
+      routesBySeller.set(seller.id, graph.allSimplePaths(BUYER_VERTEX_ID, `S${seller.id}`, MAX_ROUTES));
+    }
   } finally {
     if (graph.hasVertex(BUYER_VERTEX_ID)) graph.removeVertex(BUYER_VERTEX_ID);
   }
@@ -93,7 +111,8 @@ export function search({ graph, sellers, buyer }) {
     const vid = `S${seller.id}`;
     const d = run.distances.get(vid);
     if (Number.isFinite(d)) {
-      reachable.push(row(seller, matches, d, WeightedGraph.reconstructPath(run.previous, BUYER_VERTEX_ID, vid)));
+      const best = WeightedGraph.reconstructPath(run.previous, BUYER_VERTEX_ID, vid);
+      reachable.push(row(seller, matches, d, best, toRoutes(routesBySeller.get(seller.id), best)));
     } else {
       unreachable.push(row(seller, matches, d, []));
     }

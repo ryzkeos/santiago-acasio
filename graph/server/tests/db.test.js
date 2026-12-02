@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import Database from 'better-sqlite3';
 import { openDb } from '../src/db/connection.js';
 import { seedDatabase } from '../src/db/seed.js';
 import { insertSellerWithListingsAndEdges, listSellers, listEdges } from '../src/db/repo.js';
@@ -20,13 +21,13 @@ beforeEach(() => {
 });
 
 describe('schema', () => {
-  test('creates all 5 tables and reopening a file keeps data', () => {
+  test('creates all 7 tables and reopening a file keeps data', () => {
     const names = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
       .all()
       .map((r) => r.name)
       .sort();
-    expect(names).toEqual(['buyers', 'edges', 'listings', 'saved_results', 'sellers']);
+    expect(names).toEqual(['buyers', 'edges', 'listings', 'saved_results', 'sellers', 'sessions', 'users']);
 
     const file = path.join(tmpDir, 'reopen.db');
     const first = openDb(file);
@@ -35,6 +36,83 @@ describe('schema', () => {
     const second = openDb(file);
     expect(count(second, 'sellers')).toBe(8);
     second.close();
+  });
+});
+
+describe('account columns', () => {
+  const cols = (d, t) => d.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+
+  test('fresh databases have the owner columns', () => {
+    expect(cols(db, 'buyers')).toContain('user_id');
+    expect(cols(db, 'sellers')).toContain('owner_user_id');
+  });
+
+  test('an old-schema database gains the columns when opened', () => {
+    const file = path.join(tmpDir, 'old.db');
+    const raw = new Database(file);
+    raw.exec(`CREATE TABLE sellers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, contact TEXT NOT NULL, address TEXT NOT NULL,
+      business_name TEXT NOT NULL, business_key TEXT NOT NULL UNIQUE, x INTEGER NOT NULL, y INTEGER NOT NULL,
+      auto_connect INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+      CREATE TABLE buyers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, contact TEXT NOT NULL, business_name TEXT,
+      looking_for_1 TEXT NOT NULL, looking_for_2 TEXT, x INTEGER NOT NULL, y INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')));
+      INSERT INTO sellers (name, contact, address, business_name, business_key, x, y) VALUES ('A','0917000001','a','Shop','shop',1,1);`);
+    raw.close();
+    const migrated = openDb(file);
+    expect(cols(migrated, 'sellers')).toContain('owner_user_id');
+    expect(cols(migrated, 'buyers')).toContain('user_id');
+    expect(count(migrated, 'sellers')).toBe(1);
+    migrated.close();
+  });
+
+  test('an old database with the 0-1000 / 0-600 pin limits is rebuilt without them, keeping its data', () => {
+    const file = path.join(tmpDir, 'limits.db');
+    const raw = new Database(file);
+    raw.exec(`CREATE TABLE sellers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, contact TEXT NOT NULL, address TEXT NOT NULL,
+      business_name TEXT NOT NULL, business_key TEXT NOT NULL UNIQUE,
+      x INTEGER NOT NULL CHECK (x BETWEEN 0 AND 1000), y INTEGER NOT NULL CHECK (y BETWEEN 0 AND 600),
+      auto_connect INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+      CREATE TABLE listings (id INTEGER PRIMARY KEY, seller_id INTEGER NOT NULL REFERENCES sellers(id) ON DELETE CASCADE,
+      title TEXT NOT NULL, title_key TEXT NOT NULL, price REAL NOT NULL, UNIQUE (seller_id, title_key));
+      CREATE TABLE buyers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, contact TEXT NOT NULL, business_name TEXT,
+      looking_for_1 TEXT NOT NULL, looking_for_2 TEXT,
+      x INTEGER NOT NULL CHECK (x BETWEEN 0 AND 1000), y INTEGER NOT NULL CHECK (y BETWEEN 0 AND 600),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')));
+      INSERT INTO sellers (name, contact, address, business_name, business_key, x, y) VALUES ('A','0917000001','a','Shop','shop',10,20);
+      INSERT INTO listings (seller_id, title, title_key, price) VALUES (1, 'Batman #1', 'batman #1', 100);
+      INSERT INTO buyers (name, contact, looking_for_1, x, y) VALUES ('B','0917000002','Batman #1',5,6);`);
+    expect(() => raw.prepare("INSERT INTO buyers (name, contact, looking_for_1, x, y) VALUES ('C','0917000003','x',-1,0)").run()).toThrow(/CHECK/);
+    raw.close();
+
+    const migrated = openDb(file);
+    expect(migrated.prepare('SELECT x, y FROM sellers WHERE id = 1').get()).toEqual({ x: 10, y: 20 });
+    expect(migrated.prepare('SELECT COUNT(*) AS n FROM listings WHERE seller_id = 1').get().n).toBe(1);
+    expect(migrated.prepare('SELECT x, y FROM buyers WHERE id = 1').get()).toEqual({ x: 5, y: 6 });
+    migrated.prepare("INSERT INTO buyers (name, contact, looking_for_1, x, y) VALUES ('C','0917000003','x',-250000,3900000)").run();
+    migrated
+      .prepare("INSERT INTO sellers (name, contact, address, business_name, business_key, x, y) VALUES ('D','0917000004','d','Far','far',-5000,90000)")
+      .run();
+    expect(migrated.pragma('foreign_key_check')).toEqual([]);
+    expect(() => migrated.prepare("INSERT INTO listings (seller_id, title, title_key, price) VALUES (99, 'x', 'x', 1)").run()).toThrow(/FOREIGN KEY/);
+    expect(migrated.pragma('foreign_keys', { simple: true })).toBe(1);
+    migrated.close();
+
+    const again = openDb(file); // reopening a migrated database changes nothing
+    expect(count(again, 'sellers')).toBe(2);
+    again.close();
+  });
+
+  test('one account cannot own two stores', () => {
+    db.prepare("INSERT INTO users (username, password_hash, name, contact) VALUES ('ann', 'x', 'Ann', '0917000002')").run();
+    const add = (key) =>
+      db
+        .prepare(
+          `INSERT INTO sellers (name, contact, address, business_name, business_key, x, y, owner_user_id)
+           VALUES ('A', '0917000002', 'a', ?, ?, 900, 500, 1)`,
+        )
+        .run(key, key);
+    add('one');
+    expect(() => add('two')).toThrow(/UNIQUE/);
   });
 });
 

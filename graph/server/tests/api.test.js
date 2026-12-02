@@ -4,7 +4,7 @@ import { seedDatabase } from '../src/db/seed.js';
 import { createGraphStore, buildGraphFromDb } from '../src/services/graphStore.js';
 import { createApp } from '../src/app.js';
 
-let db, store, server, base;
+let db, store, server, base, cookie;
 
 beforeEach(async () => {
   db = openDb(':memory:');
@@ -14,13 +14,23 @@ beforeEach(async () => {
   server = createApp({ db, graphStore: store }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
+  cookie = await signUp({ username: 'juan_dc', name: 'Juan Dela Cruz', contact: '0918 222 3344' });
 });
 afterEach(() => new Promise((resolve) => server.close(resolve)));
+
+const signUp = async (over = {}) => {
+  const res = await fetch(base + '/api/auth/signup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'maria', password: 'secret123', name: 'Maria Santos', contact: '0917 555 0142', ...over }),
+  });
+  return res.headers.get('set-cookie').split(';')[0];
+};
 
 const call = async (method, path, body) => {
   const res = await fetch(base + path, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return { status: res.status, body: await res.json() };
@@ -101,8 +111,8 @@ describe('API', () => {
 
   test('seller validation messages', async () => {
     const msg = async (over) => (await call('POST', '/api/sellers', sellerPayload(over))).body.error?.message;
-    expect(await msg({ name: '' })).toBe('Please fill in all required fields.');
-    expect(await msg({ contact: 'abc' })).toBe('Please enter a valid contact number.');
+    expect(await msg({ businessName: '' })).toBe('Please fill in all required fields.');
+    expect(await msg({ address: '' })).toBe('Please fill in all required fields.');
     expect(await msg({ listings: [{ title: 'A', price: 0 }] })).toBe('Please enter a valid price.');
     expect(await msg({ listings: [{ title: 'A', price: 1 }, { title: ' a ', price: 2 }] })).toBe('Each comic can only be listed once.');
     expect(await msg({ x: undefined })).toBe('Please pin your location first.');
@@ -131,11 +141,88 @@ describe('API', () => {
     expect((await call('POST', '/api/results', { buyerId: 1, sellerId: 99 })).status).toBe(404);
   });
 
+  test('a pin can be placed anywhere, far outside the original map box', async () => {
+    const far = { x: -250000, y: 3900000 };
+    const s = await call('POST', '/api/search', buyerPayload(far));
+    expect(s.status).toBe(200);
+    expect(s.body.results.length).toBeGreaterThan(0);
+    expect(s.body.results[0].distanceKm).toBeGreaterThan(1000);
+    expect((await call('POST', '/api/buyers', buyerPayload(far))).status).toBe(201);
+    const seller = await call('POST', '/api/sellers', sellerPayload({ x: -1200, y: 8000 }));
+    expect(seller.status).toBe(201);
+    expect(seller.body.edges).toHaveLength(2);
+  });
+
+  test('pins must still be whole numbers of a sane size', async () => {
+    const msg = async (over) => (await call('POST', '/api/search', buyerPayload(over))).body.error?.message;
+    expect(await msg({ x: 1.5 })).toBe('Please pin your location first.');
+    expect(await msg({ y: '300' })).toBe('Please pin your location first.');
+    expect(await msg({ x: 1e9 })).toBe('Please pin your location first.');
+    expect(await msg({ y: -1e9 })).toBe('Please pin your location first.');
+    expect(await msg({ x: null })).toBe('Please pin your location first.');
+  });
+
+  test('every matching seller lists all its routes, shortest first and only that one recommended', async () => {
+    const r = await call('POST', '/api/search', buyerPayload());
+    const s5 = r.body.results.find((x) => x.sellerId === 5);
+    expect(s5.routes.length).toBeGreaterThan(1);
+    expect(s5.routes[0]).toEqual({ path: ['YOU', 'S2', 'S5'], distanceKm: 4.2, recommended: true });
+    expect(s5.routes.slice(1).every((x) => x.recommended === false)).toBe(true);
+    const kms = s5.routes.map((x) => x.distanceKm);
+    expect(kms).toEqual([...kms].sort((a, b) => a - b));
+    expect(new Set(s5.routes.map((x) => x.path.join('>'))).size).toBe(s5.routes.length);
+    for (const row of r.body.results) expect(row.routes[0].path).toEqual(row.path);
+    expect(r.body.unreachable.every((x) => x.routes.length === 0)).toBe(true);
+  });
+
+  test('saving a result stores the route the buyer picked, and rejects a route that is not available', async () => {
+    const search = (await call('POST', '/api/search', buyerPayload({ x: 230, y: 320 }))).body;
+    const s5 = search.results.find((x) => x.sellerId === 5);
+    const picked = s5.routes[1];
+    const ok = await call('POST', '/api/results', { buyerId: 1, sellerId: 5, path: picked.path });
+    expect(ok.status).toBe(201);
+    expect(ok.body.savedResult).toMatchObject({ path: picked.path, distanceKm: picked.distanceKm });
+    const row = db.prepare('SELECT path, distance_km FROM saved_results WHERE id = ?').get(ok.body.savedResult.id);
+    expect([JSON.parse(row.path), row.distance_km]).toEqual([picked.path, picked.distanceKm]);
+
+    const fake = await call('POST', '/api/results', { buyerId: 1, sellerId: 5, path: ['YOU', 'S1', 'S5'] });
+    expect([fake.status, fake.body.error.code]).toEqual([409, 'INVALID_ROUTE']);
+    const junk = await call('POST', '/api/results', { buyerId: 1, sellerId: 5, path: 'nope' });
+    expect(junk.status).toBe(400);
+  });
+
   test('unknown /api routes and bad JSON return JSON errors', async () => {
     expect((await call('GET', '/api/unknown')).body.error.code).toBe('NOT_FOUND');
     const bad = await fetch(base + '/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{oops' });
     expect(bad.status).toBe(400);
     expect((await bad.json()).error.code).toBe('VALIDATION_ERROR');
+  });
+
+  test('buyers and searches use the account details, not the request body', async () => {
+    const b = await call('POST', '/api/buyers', buyerPayload({ name: 'Someone Else', contact: '0999 000 1111', businessName: 'Fake Shop' }));
+    expect(b.body.buyer).toMatchObject({ name: 'Juan Dela Cruz', contact: '0918 222 3344', businessName: null });
+    expect(db.prepare('SELECT user_id FROM buyers WHERE id = ?').get(b.body.buyer.id).user_id).toBe(1);
+    const noName = await call('POST', '/api/search', buyerPayload({ name: undefined, contact: undefined }));
+    expect(noName.status).toBe(200);
+  });
+
+  test('a store uses the account details, saves the business name to the account, and only one is allowed', async () => {
+    const r = await call('POST', '/api/sellers', sellerPayload({ name: 'Ignored', contact: '0999 000 1111' }));
+    expect(r.status).toBe(201);
+    expect(db.prepare('SELECT name, contact, owner_user_id AS owner FROM sellers WHERE id = ?').get(r.body.seller.id)).toEqual({
+      name: 'Juan Dela Cruz', contact: '0918 222 3344', owner: 1,
+    });
+    expect(db.prepare('SELECT business_name AS b FROM users WHERE id = 1').get().b).toBe('Kapow Corner II');
+    expect((await call('GET', '/api/auth/me')).body.user.businessName).toBe('Kapow Corner II');
+
+    const again = await call('POST', '/api/sellers', sellerPayload({ businessName: 'Another Shop', x: 700, y: 500 }));
+    expect([again.status, again.body.error.code]).toEqual([409, 'STORE_EXISTS']);
+  });
+
+  test('an account that already has a business name ignores the one in the request', async () => {
+    cookie = await signUp({ username: 'owner2', businessName: 'Panel Pals' });
+    const r = await call('POST', '/api/sellers', sellerPayload({ businessName: 'Hijack' }));
+    expect(r.body.seller.businessName).toBe('Panel Pals');
   });
 
   test('a failed graph sync triggers a rebuild from SQLite', async () => {

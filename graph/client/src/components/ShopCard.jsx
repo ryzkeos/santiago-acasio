@@ -11,7 +11,7 @@ export default function ShopCard({ seller, onClose }) {
       </div>
       <p className="shop-card-line">{seller.address}</p>
       <p className="shop-card-line mono small">{seller.contact}</p>
-      <div className="field-label shop-card-sub">Comics for sale</div>
+      <div className="field-label shop-card-sub">Comics For Sale</div>
       <ul className="shop-card-list">
         {seller.listings.map((l) => (
           <li key={l.title} className="shop-card-item">

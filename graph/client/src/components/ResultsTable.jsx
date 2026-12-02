@@ -11,7 +11,7 @@ export default function ResultsTable({ search, selectedSellerId, onSelect, onSav
         {search && (
           <span className="card-sub">{search.results.length} reachable · {search.unreachable.length} unreachable</span>
         )}
-        <button type="button" className="btn btn--primary btn--push" onClick={onSave} disabled={busy}>Save result</button>
+        <button type="button" className="btn btn--primary btn--push" onClick={onSave} disabled={busy}>Save Result</button>
       </div>
 
       {rows.length === 0 ? (

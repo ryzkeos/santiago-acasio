@@ -6,6 +6,7 @@ import {
   getSeller,
   getBuyer,
   findSellerByBusinessKey,
+  findSellerByOwner,
   insertSellerWithListingsAndEdges,
   insertBuyer,
   insertSavedResult,
@@ -43,6 +44,15 @@ export function apiErrorHandler(err, req, res, next) {
 
 const validation = (message) => new HttpError(400, 'VALIDATION_ERROR', message);
 const overlap = () => new HttpError(409, 'LOCATION_OVERLAP', OVERLAP);
+/** The account supplies name, contact and business name; the request body cannot override them. */
+const asAccount = (body, user, extra = {}) => ({
+  ...body,
+  name: user.name,
+  contact: user.contact,
+  businessName: user.businessName ?? '',
+  ...extra,
+});
+
 const duplicate = () => new HttpError(409, 'DUPLICATE_SELLER', 'Seller already exists.');
 
 /**
@@ -73,9 +83,11 @@ export function createApiRouter({ db, graphStore }) {
   });
 
   router.post('/sellers', (req, res) => {
-    const v = validateSeller(req.body);
+    if (findSellerByOwner(db, req.user.id)) throw new HttpError(409, 'STORE_EXISTS', 'You already have a store.');
+    // Without a business name on the account, the request supplies one (and it is saved to the account).
+    const v = validateSeller(asAccount(req.body, req.user, req.user.businessName ? {} : { businessName: req.body?.businessName }));
     if (!v.ok) throw validation(v.message);
-    const seller = v.value;
+    const seller = { ...v.value, ownerUserId: req.user.id };
 
     const sellers = listSellers(db);
     if (isOverlapping(seller, sellers)) throw overlap();
@@ -110,15 +122,15 @@ export function createApiRouter({ db, graphStore }) {
   });
 
   router.post('/buyers', (req, res) => {
-    const v = validateBuyer(req.body);
+    const v = validateBuyer(asAccount(req.body, req.user));
     if (!v.ok) throw validation(v.message);
     if (isOverlapping(v.value, listSellers(db))) throw overlap();
-    const id = insertBuyer(db, v.value);
+    const id = insertBuyer(db, { ...v.value, userId: req.user.id });
     res.status(201).json({ buyer: { id, ...v.value } });
   });
 
   router.post('/search', (req, res) => {
-    const v = validateBuyer(req.body);
+    const v = validateBuyer(asAccount(req.body, req.user));
     if (!v.ok) throw validation(v.message);
     const sellers = listSellers(db);
     if (isOverlapping(v.value, sellers)) throw overlap();
@@ -127,8 +139,8 @@ export function createApiRouter({ db, graphStore }) {
   });
 
   router.post('/results', (req, res) => {
-    const { buyerId, sellerId } = req.body ?? {};
-    if (!Number.isInteger(buyerId) || !Number.isInteger(sellerId)) {
+    const { buyerId, sellerId, path } = req.body ?? {};
+    if (!Number.isInteger(buyerId) || !Number.isInteger(sellerId) || (path !== undefined && !Array.isArray(path))) {
       throw validation('Please fill in all required fields.');
     }
     const buyer = getBuyer(db, buyerId);
@@ -143,9 +155,14 @@ export function createApiRouter({ db, graphStore }) {
     const hit = out.results.find((r) => r.sellerId === sellerId);
     if (!hit) throw new HttpError(409, 'NOT_A_MATCH', 'No seller has this comic.');
 
+    // The buyer may pick any available route; the default is the recommended (shortest) one.
+    const route = path === undefined ? hit.routes[0] : hit.routes.find((r) => r.path.join('>') === path.join('>'));
+    if (!route) throw new HttpError(409, 'INVALID_ROUTE', 'That route is not available.');
+
     const matchedTitles = hit.matches.map((m) => m.title);
-    const id = insertSavedResult(db, { buyerId, sellerId, matchedTitles, distanceKm: hit.distanceKm, path: hit.path });
-    res.status(201).json({ savedResult: { id, buyerId, sellerId, matchedTitles, distanceKm: hit.distanceKm, path: hit.path } });
+    const saved = { buyerId, sellerId, matchedTitles, distanceKm: route.distanceKm, path: route.path };
+    const id = insertSavedResult(db, saved);
+    res.status(201).json({ savedResult: { id, ...saved } });
   });
 
   return router;

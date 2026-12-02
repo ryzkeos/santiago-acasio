@@ -67,31 +67,35 @@ button, input { font: inherit; }
 .pin-idle { display: flex; align-items: center; gap: var(--space-4); }
 .btn--inline { height: 30px; margin: 0; }
 
-.main-wrap {
-  --main-pad-x: 24px; --main-pad-y: 20px; --main-gap: 20px; --head-h: 48px;
-  flex: 1 1 0; min-width: 0; min-height: 0; container-type: size;
+.main-wrap { flex: 1 1 0; min-width: 0; min-height: 0; padding: var(--space-6); }
+/* The map is the whole stage. Legend, Results and Available Routes float over it. */
+.stage {
+  position: relative; height: 100%; overflow: hidden; container-type: inline-size;
+  background: var(--color-map-bg); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
 }
-.main {
-  height: 100%; padding: var(--main-pad-y) var(--main-pad-x); gap: var(--main-gap);
-  display: grid;
-  /* Stacked layout (taller windows): the map keeps its 1000:600 ratio, so its width is capped by the free height
-     (chrome + a few result rows). Before a search it and the results use the full width; after Find the
-     dijkstra() column appears beside them. */
-  --map-cap: calc((100vh - 376px) * 1.6667);
-  --map-w: max(320px, min(calc((100vw - 428px) * 0.655), var(--map-cap)));
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+.map-legend, .floating .card {
+  background: rgba(255, 255, 255, 0.96); box-shadow: 0 6px 24px rgba(24, 24, 27, 0.18);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
-.map-card { grid-column: 1; grid-row: 1; width: min(100%, max(320px, var(--map-cap))); justify-self: center; }
-.main--search { grid-template-columns: var(--map-w) minmax(0, 1fr); }
-.main--search .map-card { width: 100%; justify-self: stretch; }
-.results { grid-column: 1; grid-row: 2; min-height: 0; }
-.dijkstra { grid-column: 2; grid-row: 1 / span 2; min-height: 0; }
-.results { container-type: inline-size; }
+.map-legend {
+  position: absolute; z-index: 3; top: var(--space-5); left: 56px; flex-wrap: nowrap; white-space: nowrap;
+  padding: var(--space-3) var(--space-6); border-radius: 999px; gap: var(--space-5);
+}
+.floating {
+  position: absolute; z-index: 3; top: var(--space-5); right: var(--space-5); bottom: 32px; /* clears the OSM credit */
+  width: min(380px, 42%); display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4);
+  pointer-events: none;
+}
+.floating > * { pointer-events: auto; }
+.floating-toggle { align-self: flex-end; flex: none; box-shadow: 0 2px 8px rgba(24, 24, 27, 0.18); }
+.results, .routes { display: flex; flex-direction: column; container-type: inline-size; }
+/* Results keep their own height (up to 42% of the column); the routes list takes what is left and scrolls. */
+.results { flex: 0 0 auto; max-height: 42%; min-height: 0; }
+.routes { flex: 0 1 auto; min-height: 150px; }
+.results > .card, .routes > .card { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+.results .result-list, .routes .route-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.floating .empty { padding: var(--space-6); font-size: var(--fs-sm); }
 @container (max-width: 440px) { .results .card-sub { display: none; } }
-.results > .card { height: 100%; display: flex; flex-direction: column; }
-.results .result-list, .results .empty { flex: 1; min-height: 0; overflow-y: auto; }
-.dijkstra > .card { height: 100%; overflow-y: auto; }
 
 /* Cards */
 .card { overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
@@ -102,17 +106,12 @@ button, input { font: inherit; }
 }
 .card-head--flush { min-height: 0; padding: 0 0 var(--space-5); border-bottom: 0; }
 .card-sub { font-size: var(--fs-sm); color: var(--color-muted); }
-.card-head .legend { margin-left: auto; flex-wrap: nowrap; gap: var(--space-5); white-space: nowrap; }
-.map-card { container-type: inline-size; }
-@container (max-width: 600px) { .legend .legend-optional { display: none; } }
-.map-card .card-head { flex-wrap: nowrap; }
+@container (max-width: 760px) { .legend .legend-optional { display: none; } }
 .btn--push { margin-left: auto; }
-.results { flex: 2 1 520px; min-width: 0; }
-.dijkstra { flex: 1 1 260px; min-width: 0; }
 
 /* Headings */
 .section-heading {
-  font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.01em;
 }
 .mono-heading { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; }
 .heading-suffix { font-weight: 500; color: var(--color-muted); text-transform: none; letter-spacing: 0; }
@@ -175,28 +174,19 @@ button, input { font: inherit; }
 .legend-dot--seller { background: var(--color-vertex-seller); border: 2px solid var(--color-vertex-seller-stroke); }
 .legend-line { width: 18px; height: 5px; border-radius: 3px; background: var(--color-route-shortest); }
 .legend-line--route { height: 2px; background: var(--color-route); }
-.map-box { position: relative; aspect-ratio: 1000 / 600; overflow: hidden; background: var(--color-map-bg); }
-/* Where the map cannot fill its box without stretching, show a soft blur of the same map rather than empty space. */
-.map-box::before {
-  content: ''; position: absolute; inset: -24px; background: url('/map.png') center / cover;
-  filter: blur(10px) saturate(0.7); opacity: 0.6;
-}
-.map-svg { position: relative; }
+.map-box { position: absolute; inset: 0; overflow: hidden; background: var(--color-map-bg); }
+/* The live map (Leaflet) fills the box; the graph is an SVG on top that only catches clicks on shops. */
+.map-live { position: absolute; inset: 0; z-index: 0; }
+.map-svg { position: absolute; inset: 0; z-index: 1; display: block; pointer-events: none; }
 .map-box--pinning { outline: 2px solid var(--color-primary); outline-offset: -2px; }
-.map-svg { display: block; width: 100%; height: 100%; }
-.map-svg--pinning { cursor: crosshair; }
-.map-bg { fill: var(--color-map-bg); }
-.map-grid-line { stroke: var(--color-map-grid); stroke-width: 1; }
-.map-water { fill: none; stroke: var(--color-map-water); stroke-width: 30; }
-.map-wash { fill: var(--color-map-bg); opacity: 0.35; pointer-events: none; }
-.map-note { font: 12px var(--font-sans); fill: var(--color-muted); stroke: var(--color-map-bg); stroke-width: 4; paint-order: stroke; }
-.map-scale { stroke: var(--color-muted); stroke-width: 3; stroke-linecap: butt; }
+.map-box--pinning .map-live, .map-box--pinning .map-live .leaflet-interactive { cursor: crosshair; }
+.map-note { font: 12px var(--font-sans); fill: var(--color-label); stroke: #fff; stroke-width: 4; paint-order: stroke; }
 .map-edge { stroke: var(--color-route); stroke-width: 2; }
 .map-edge--temp { stroke-dasharray: 7 6; }
 .map-edge--shortest { stroke: var(--color-route-shortest); stroke-width: 5; stroke-linecap: round; }
 .map-edge-label {
   font: 14px var(--font-mono); fill: var(--color-edge-label); text-anchor: middle; dominant-baseline: central;
-  stroke: var(--color-map-bg); stroke-width: 4; paint-order: stroke; pointer-events: none;
+  stroke: #fff; stroke-width: 4; paint-order: stroke; pointer-events: none;
 }
 .map-edge-label--shortest { fill: var(--color-route-shortest); font-weight: 700; }
 .vertex--buyer { fill: var(--color-vertex-buyer); }
@@ -277,27 +267,10 @@ button, input { font: inherit; }
 .status-dot--error { background: var(--color-error); }
 .status-dot--info { background: var(--color-primary); }
 
-/* Wide, short main area (e.g. a 150%-scaled laptop): the map takes the full height and Results sit beside it. */
-@container (min-aspect-ratio: 8/5) {
-  .main, .main.main--search {
-    --map-w2: max(320px, min(
-      calc((100cqh - var(--main-pad-y) * 2 - var(--head-h) - 2px) * 1.6667),
-      calc(100cqw - var(--main-pad-x) * 2 - var(--main-gap) - 320px)));
-    grid-template-columns: var(--map-w2) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .map-card, .main--search .map-card { grid-column: 1; grid-row: 1 / span 2; width: 100%; height: 100%; justify-self: stretch; display: flex; flex-direction: column; }
-  .map-box { flex: 1; min-height: 0; aspect-ratio: auto; }
-  .results { grid-column: 2; grid-row: 1 / span 2; }
-  .main--search .results { grid-row: 1; }
-  .dijkstra { grid-column: 2; grid-row: 2; }
-}
-
 /* Short windows (e.g. a 150%-scaled laptop, about 1280x600): tighter chrome so everything still fits. */
 @media (max-height: 700px) {
   .app-header { min-height: 52px; }
-  .main-wrap { --main-pad-y: 12px; --main-gap: 12px; --head-h: 40px; }
-  .main { --map-cap: calc((100vh - 316px) * 1.6667); }
+  .main-wrap { padding: var(--space-4); }
   .aside { flex-basis: 320px; }
   .status-bar { height: 32px; }
   .panel-intro { display: none; }
@@ -310,11 +283,15 @@ button, input { font: inherit; }
   .app { height: auto; min-height: 100vh; overflow: visible; }
   .layout { flex-wrap: wrap; }
   .aside { flex: 1 1 340px; max-width: none; overflow: visible; }
-  .main-wrap { container-type: normal; flex: 999 1 560px; }
-  .main { display: flex; flex-direction: column; height: auto; }
-  .map-card, .main--search .map-card { width: auto; justify-self: stretch; }
-  .results > .card, .dijkstra > .card { height: auto; }
-  .results .result-list { overflow: visible; }
+  .main-wrap { flex: 999 1 560px; }
+  .stage { height: auto; overflow: visible; display: flex; flex-direction: column; border: 0; background: transparent; }
+  .map-box { position: relative; inset: auto; height: 62vh; min-height: 360px; border-radius: var(--radius-lg); border: 1px solid var(--color-border); }
+  .map-legend { position: static; align-self: flex-start; margin: var(--space-4) 0; box-shadow: none; }
+  .floating { position: static; width: auto; pointer-events: auto; margin-top: var(--space-4); }
+  .floating .card { box-shadow: none; }
+  .floating-toggle { align-self: flex-start; }
+  .results, .routes { flex: none; }
+  .results .result-list, .routes .route-list { overflow: visible; }
 }
 
 /* Title suggestions */
@@ -330,13 +307,12 @@ button, input { font: inherit; }
 .combo-meta { font-size: var(--fs-xs); color: var(--color-muted); }
 
 /* Shop details over the map */
-.shop { cursor: pointer; }
+.shop { cursor: pointer; pointer-events: auto; }
 .shop:focus, .shop:focus-visible { outline: none; }
 .shop:focus-visible circle:not(.vertex-ring):not(.vertex-open) { stroke: var(--color-primary); stroke-width: 3; }
-.map-svg--pinning .shop { cursor: crosshair; }
 .vertex-open { fill: none; stroke: var(--color-primary); stroke-width: 2.5; stroke-dasharray: 4 3; }
 .shop-card {
-  position: absolute; z-index: 2; top: var(--space-5); right: var(--space-5); width: min(264px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto;
+  position: absolute; z-index: 2; left: var(--space-5); bottom: 44px; width: min(264px, calc(100% - 24px)); max-height: calc(100% - 120px); overflow-y: auto;
   padding: var(--space-5) var(--space-6); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
 }
 .shop-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
@@ -353,3 +329,35 @@ button, input { font: inherit; }
 .shop-card-sub { margin-top: var(--space-5); }
 .shop-card-list { margin-top: var(--space-2); padding: 0; list-style: none; }
 .shop-card-item { display: flex; justify-content: space-between; gap: var(--space-5); padding: var(--space-2) 0; font-size: var(--fs-sm); border-top: 1px solid var(--color-divider); }
+
+/* Account / sign-in */
+.account { display: flex; align-items: center; gap: var(--space-4); }
+.account-name { font-size: var(--fs-sm); font-weight: 600; }
+.account-note { font-size: var(--fs-sm); color: var(--color-muted); margin-bottom: var(--space-3); }
+.account-note strong { color: var(--color-text); }
+.auth { min-height: 100vh; display: grid; place-items: center; padding: var(--space-7); background: var(--color-bg); }
+.auth-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: var(--space-6); }
+.auth-brand { justify-content: center; }
+.auth-tabs { align-self: stretch; }
+.auth-tabs .mode-btn { flex: 1; }
+.auth-form { display: flex; flex-direction: column; }
+.auth-heading { font-size: var(--fs-sm); font-weight: 700; margin: var(--space-3) 0 var(--space-4); }
+.auth-error { margin-bottom: var(--space-4); font-size: var(--fs-sm); color: var(--color-error); }
+
+/* Available routes */
+.route-list { margin: 0; padding: 0; list-style: none; }
+.route-list li { border-bottom: 1px solid var(--color-divider); }
+.route-list li:last-child { border-bottom: 0; }
+.route { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-4) var(--space-6); cursor: pointer; }
+.route input { flex: none; }
+.route-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.route-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.route-name { font-size: var(--fs-md); font-weight: 600; }
+.route-path { color: var(--color-muted); overflow-wrap: anywhere; }
+.route--selected { background: var(--color-row-selected); }
+.route--recommended .result-km { color: var(--color-route-shortest); }
+.route:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.recommended-pill {
+  padding: 1px var(--space-3); font-size: var(--fs-xs); font-weight: 700;
+  color: var(--color-route-shortest); background: #FDE3E1; border-radius: 999px;
+}

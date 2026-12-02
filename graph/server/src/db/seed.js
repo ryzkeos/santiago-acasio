@@ -13,7 +13,7 @@ import { sellers, edges, buyers } from './seedData.js';
 export function seedDatabase(db) {
   const counts = { sellers: 0, edges: 0, listings: 0, buyers: 0 };
   db.transaction(() => {
-    for (const table of ['saved_results', 'listings', 'edges', 'buyers', 'sellers']) {
+    for (const table of ['saved_results', 'listings', 'edges', 'buyers', 'sellers', 'sessions', 'users']) {
       db.exec(`DROP TABLE IF EXISTS ${table}`);
     }
     applySchema(db);
@@ -55,7 +55,7 @@ function main() {
     console.error('Refusing to run: seeding DELETES all data. Use "npm run seed".');
     process.exit(1);
   }
-  console.log(`WARNING: Resetting ${DB_PATH} — all buyers, sellers, listings, routes and saved results will be deleted.`);
+  console.log(`WARNING: Resetting ${DB_PATH} — all accounts, buyers, sellers, listings, routes and saved results will be deleted.`);
   const db = openDb(DB_PATH);
   const c = seedDatabase(db);
   db.close();

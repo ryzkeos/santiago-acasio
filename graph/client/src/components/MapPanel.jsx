@@ -1,21 +1,99 @@
-import { useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import ShopCard from './ShopCard.jsx';
+import { BOUNDS, unitsToLatLng, latLngToUnits } from '../services/geo.js';
 
-const WIDTH = 1000;
-const HEIGHT = 600;
-// Static OpenStreetMap export of a 10 km x 6 km area (client/public/map.png), so 100 units = 1 km.
-const MAP_IMAGE = '/map.png';
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+// The old static export of the same area. It sits under the live tiles, so the map is still usable offline.
+const FALLBACK_IMAGE = '/map.png';
 const vertexName = (id) => (id === 'YOU' ? 'You' : id);
 const edgeKey = (a, b) => [a, b].sort().join('|');
 
-// Renders server data only: vertices, edges and the nearest path all come from the API.
-export default function MapPanel({ graph, search, buyerPin, sellerPin, pinMode, onPin, sellers = [], shopId = null, onShop = () => {} }) {
-  const [hasImage, setHasImage] = useState(false);
+// Live OpenStreetMap (Leaflet) with the graph drawn on top. Vertices, edges and the selected route all come
+// from the API in map units; geo.js turns them into positions on the real map, and the SVG is redrawn
+// whenever the map moves or zooms, so shapes keep their pixel size.
+export default function MapPanel({ graph, search, activePath = null, buyerPin, sellerPin, pinMode, onPin, sellers = [], shopId = null, onShop = () => {} }) {
+  const boxRef = useRef(null);
+  const svgRef = useRef(null);
+  const [map, setMap] = useState(null);
+  const [, redraw] = useReducer((n) => n + 1, 0);
+
   const vertices = graph?.vertices ?? [];
   const edges = graph?.edges ?? [];
-  const at = new Map(vertices.map((v) => [v.id, v]));
   const sellerById = new Map(sellers.map((s) => [s.id, s]));
   const openShop = shopId === null ? null : sellerById.get(shopId) ?? null;
+
+  // Map clicks pin a location, or close an open shop card. Kept in a ref so the Leaflet handler is bound once.
+  const onMapClick = useRef(null);
+  onMapClick.current = (latlng) => {
+    if (!pinMode) {
+      onShop(null);
+      return;
+    }
+    const p = latLngToUnits(latlng.lat, latlng.lng);
+    onPin(Math.round(p.x), Math.round(p.y)); // anywhere on the map, no clamping
+  };
+
+  useEffect(() => {
+    const bounds = L.latLngBounds([BOUNDS.south, BOUNDS.west], [BOUNDS.north, BOUNDS.east]);
+    const m = L.map(boxRef.current, {
+      minZoom: 3,
+      maxZoom: 19,
+      zoomSnap: 0.25,
+      worldCopyJump: true,
+    });
+    // Leave room on the right for the floating panels, so the graph starts out unobstructed.
+    const room = boxRef.current.clientWidth > 900 ? 400 : 0;
+    m.fitBounds(bounds, { animate: false, paddingBottomRight: [room, 0] });
+    m.createPane('fallback').style.zIndex = '150'; // below the tile pane (200)
+    L.imageOverlay(FALLBACK_IMAGE, bounds, { pane: 'fallback' }).addTo(m);
+    L.tileLayer(TILES, { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(m);
+    L.control.scale({ imperial: false }).addTo(m);
+    m.attributionControl.setPrefix('Distances are graph weights, not real road distances');
+    // Redraw in the same frame as the map itself: a normal state update can be painted one frame late.
+    const sync = () => flushSync(redraw);
+    m.on('move zoom resize', sync);
+
+    // Leaflet animates a zoom by CSS-scaling its tiles, and only fires `zoom` once the animation ends. Without
+    // this the graph would sit still and then jump. Give the graph the same transform, with the same duration
+    // and easing, so it scales together with the tiles; at the end the real positions are redrawn.
+    m.on('zoomanim', (e) => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      const size = m.getSize();
+      const s = m.getZoomScale(e.zoom);
+      const from = m.project(m.getCenter(), e.zoom);
+      const to = m.project(e.center, e.zoom);
+      const x = size.x / 2 + (from.x - to.x) - (s * size.x) / 2;
+      const y = size.y / 2 + (from.y - to.y) - (s * size.y) / 2;
+      svg.style.transformOrigin = '0 0';
+      svg.style.transition = 'transform 0.25s cubic-bezier(0, 0, 0.25, 1)';
+      svg.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+    });
+    m.on('zoomend', () => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      sync(); // new positions first, then drop the animation transform, so no frame shows the old ones
+      svg.style.transition = 'none';
+      svg.style.transform = '';
+    });
+    m.on('click', (e) => onMapClick.current(e.latlng));
+
+    const watcher = new ResizeObserver(() => m.invalidateSize());
+    watcher.observe(boxRef.current);
+    setMap(m);
+    return () => {
+      watcher.disconnect();
+      m.remove();
+    };
+  }, []);
+
+  const pt = (x, y) => {
+    const p = map.latLngToContainerPoint(unitsToLatLng(x, y));
+    return { x: p.x, y: p.y };
+  };
 
   // Plain-text hover tooltip: shop name plus its comics.
   const shopTitle = (v) => {
@@ -25,7 +103,8 @@ export default function MapPanel({ graph, search, buyerPin, sellerPin, pinMode, 
   };
   const toggleShop = (v) => onShop(v.sellerId === shopId ? null : v.sellerId);
 
-  const path = search?.nearest?.path ?? [];
+  // The route the buyer picked (the recommended one by default); falls back to the nearest seller's route.
+  const path = activePath ?? search?.nearest?.path ?? [];
   const shortest = new Set(path.slice(1).map((id, i) => edgeKey(path[i], id)));
   const isShortest = (e) => shortest.has(edgeKey(e.a, e.b));
 
@@ -33,98 +112,56 @@ export default function MapPanel({ graph, search, buyerPin, sellerPin, pinMode, 
   const unreachable = new Set((search?.unreachable ?? []).map((r) => `S${r.sellerId}`));
   const nearestId = search?.nearest ? `S${search.nearest.sellerId}` : null;
 
-  function handleClick(e) {
-    if (!pinMode) {
-      onShop(null);
-      return;
+  function render() {
+    const at = new Map(vertices.map((v) => [v.id, { ...v, ...pt(v.x, v.y) }]));
+
+    function edgeLabel(e) {
+      const a = at.get(e.a);
+      const b = at.get(e.b);
+      if (!a || !b) return null;
+      // Label placement only: unit normal of the edge direction, pointing up.
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      const flip = Math.cos(angle) < 0 ? -1 : 1;
+      return (
+        <text
+          key={`l-${e.a}-${e.b}`}
+          className={`map-edge-label${isShortest(e) ? ' map-edge-label--shortest' : ''}`}
+          x={(a.x + b.x) / 2 + Math.sin(angle) * flip * 13}
+          y={(a.y + b.y) / 2 - Math.cos(angle) * flip * 13}
+        >
+          {e.km.toFixed(1)}
+        </text>
+      );
     }
-    const svg = e.currentTarget;
-    const pt = svg.createSVGPoint();
-    pt.x = e.clientX;
-    pt.y = e.clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    const x = Math.min(WIDTH, Math.max(0, Math.round(p.x)));
-    const y = Math.min(HEIGHT, Math.max(0, Math.round(p.y)));
-    onPin(x, y);
-  }
 
-  function edgeLabel(e) {
-    const a = at.get(e.a);
-    const b = at.get(e.b);
-    if (!a || !b) return null;
-    // Label placement only: unit normal of the edge direction, pointing up.
-    const angle = Math.atan2(b.y - a.y, b.x - a.x);
-    const flip = Math.cos(angle) < 0 ? -1 : 1;
-    const nx = Math.sin(angle) * flip;
-    const ny = -Math.cos(angle) * flip;
-    return (
-      <text
-        key={`l-${e.a}-${e.b}`}
-        className={`map-edge-label${isShortest(e) ? ' map-edge-label--shortest' : ''}`}
-        x={(a.x + b.x) / 2 + nx * 13}
-        y={(a.y + b.y) / 2 + ny * 13}
-      >
-        {e.km.toFixed(1)}
-      </text>
-    );
-  }
-
-  const line = (e, extra) => {
-    const a = at.get(e.a);
-    const b = at.get(e.b);
-    if (!a || !b) return null;
-    return (
-      <line
-        key={`${extra}-${e.a}-${e.b}`}
-        className={`map-edge${e.temporary ? ' map-edge--temp' : ''}${extra === 'red' ? ' map-edge--shortest' : ''}`}
-        x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-      />
-    );
-  };
-
-  return (
-    <div className={`map-box${pinMode ? ' map-box--pinning' : ''}`}>
-      <svg
-        className={`map-svg${pinMode ? ' map-svg--pinning' : ''}`}
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        preserveAspectRatio="xMidYMid meet"
-        role="img"
-        aria-label="Simulated map of seller locations and routes"
-        onClick={handleClick}
-      >
-        <defs>
-          <pattern id="map-grid" width="50" height="50" patternUnits="userSpaceOnUse">
-            <path className="map-grid-line" d="M50 0 H0 V50" fill="none" />
-          </pattern>
-        </defs>
-        <rect className="map-bg" width={WIDTH} height={HEIGHT} />
-        <rect width={WIDTH} height={HEIGHT} fill="url(#map-grid)" />
-        <image
-          href={MAP_IMAGE}
-          x="0" y="0" width={WIDTH} height={HEIGHT}
-          preserveAspectRatio="none"
-          onLoad={() => setHasImage(true)}
-          onError={() => setHasImage(false)}
+    const line = (e, extra) => {
+      const a = at.get(e.a);
+      const b = at.get(e.b);
+      if (!a || !b) return null;
+      return (
+        <line
+          key={`${extra}-${e.a}-${e.b}`}
+          className={`map-edge${e.temporary ? ' map-edge--temp' : ''}${extra === 'red' ? ' map-edge--shortest' : ''}`}
+          x1={a.x} y1={a.y} x2={b.x} y2={b.y}
         />
-        {hasImage
-          ? <rect className="map-wash" width={WIDTH} height={HEIGHT} />
-          : <path className="map-water" d="M740 0 C790 120 880 170 1000 190" />}
-        {/* Annotates the background image: Camp Aguinaldo is a gated military camp with no public road. */}
-        <text className="map-note" x="640" y="243" textAnchor="middle">Gated camp · no public road</text>
-        <line className="map-scale" x1="30" y1="572" x2="130" y2="572" />
-        <text className="map-note" x="80" y="560" textAnchor="middle">1 km</text>
-        {hasImage ? (
-          // The OSM export prints its own "© OpenStreetMap contributors" credit bottom-right.
-          <text className="map-note" x="150" y="576">Distances are graph weights, not real road distances.</text>
-        ) : (
-          <text className="map-note" x="990" y="584" textAnchor="end">Simulated map, prototype only. Not real road distances.</text>
-        )}
+      );
+    };
+
+    const camp = pt(640, 243);
+    const size = map.getSize();
+    const buyerAt = buyerPin && pt(buyerPin.x, buyerPin.y);
+    const sellerAt = sellerPin && pt(sellerPin.x, sellerPin.y);
+
+    return (
+      <svg ref={svgRef} className="map-svg" width={size.x} height={size.y} role="img" aria-label="Map of seller locations and routes">
+        {/* Annotates the map: Camp Aguinaldo is a gated military camp with no public road. */}
+        <text className="map-note" x={camp.x} y={camp.y} textAnchor="middle">Gated camp · no public road</text>
 
         {edges.filter((e) => !isShortest(e)).map((e) => line(e, 'base'))}
         {edges.filter(isShortest).map((e) => line(e, 'red'))}
         {edges.map(edgeLabel)}
 
-        {vertices.map((v) => {
+        {[...at.values()].map((v) => {
           const buyer = v.kind === 'buyer';
           const row = rows.get(v.id);
           const r = buyer ? 22 : v.matching ? 17 : 15;
@@ -137,11 +174,13 @@ export default function MapPanel({ graph, search, buyerPin, sellerPin, pinMode, 
             <g
               key={v.id}
               className={buyer ? undefined : 'shop'}
+              // While pinning, shops let the click through to the map so the overlap check still applies.
+              style={pinMode ? { pointerEvents: 'none' } : undefined}
               {...(buyer ? {} : {
                 tabIndex: 0,
                 role: 'button',
                 'aria-label': `${v.id} ${v.businessName}. Show comics for sale.`,
-                onClick: (e) => { if (!pinMode) { e.stopPropagation(); toggleShop(v); } },
+                onClick: () => { if (!pinMode) toggleShop(v); },
                 onKeyDown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && !pinMode) { e.preventDefault(); toggleShop(v); } },
               })}
             >
@@ -153,11 +192,7 @@ export default function MapPanel({ graph, search, buyerPin, sellerPin, pinMode, 
                 {vertexName(v.id)}
               </text>
               {v.matching && row && (
-                <text
-                  className={`vertex-note${v.id === nearestId ? ' vertex-note--nearest' : ''}`}
-                  x={v.x}
-                  y={v.y + r + 16}
-                >
+                <text className={`vertex-note${v.id === nearestId ? ' vertex-note--nearest' : ''}`} x={v.x} y={v.y + r + 16}>
                   {row.reachable ? `${row.distanceKm.toFixed(1)} km` : 'unreachable'}
                 </text>
               )}
@@ -165,21 +200,28 @@ export default function MapPanel({ graph, search, buyerPin, sellerPin, pinMode, 
           );
         })}
 
-        {!search && buyerPin && (
+        {!search && buyerAt && (
           <g>
             <title>Your pinned location</title>
-            <circle className="pin pin--buyer" cx={buyerPin.x} cy={buyerPin.y} r="22" />
-            <text className="pin-label pin-label--buyer" x={buyerPin.x} y={buyerPin.y}>You</text>
+            <circle className="pin pin--buyer" cx={buyerAt.x} cy={buyerAt.y} r="22" />
+            <text className="pin-label pin-label--buyer" x={buyerAt.x} y={buyerAt.y}>You</text>
           </g>
         )}
-        {sellerPin && (
+        {sellerAt && (
           <g>
             <title>New seller location</title>
-            <circle className="pin pin--seller" cx={sellerPin.x} cy={sellerPin.y} r="17" />
-            <text className="pin-label pin-label--seller" x={sellerPin.x} y={sellerPin.y}>New</text>
+            <circle className="pin pin--seller" cx={sellerAt.x} cy={sellerAt.y} r="17" />
+            <text className="pin-label pin-label--seller" x={sellerAt.x} y={sellerAt.y}>New</text>
           </g>
         )}
       </svg>
+    );
+  }
+
+  return (
+    <div className={`map-box${pinMode ? ' map-box--pinning' : ''}`}>
+      <div ref={boxRef} className="map-live" />
+      {map && render()}
       {openShop && <ShopCard seller={openShop} onClose={() => onShop(null)} />}
     </div>
   );

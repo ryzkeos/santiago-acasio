@@ -1,4 +1,4 @@
-import { MAP_WIDTH, MAP_HEIGHT, MAX_LISTINGS, MAX_TEXT } from '../config.js';
+import { PIN_LIMIT, MAX_LISTINGS, MAX_TEXT } from '../config.js';
 import { normalizeTitle } from './titles.js';
 
 const MSG = {
@@ -14,7 +14,7 @@ const fail = (message) => ({ ok: false, message });
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const tooLong = (s) => s.length > MAX_TEXT;
 
-function validContact(contact) {
+export function validContact(contact) {
   if (!/^[+\d][\d\s-]*$/.test(contact) || contact.length > 20) return false;
   const digits = contact.replace(/\D/g, '').length;
   return digits >= 7 && digits <= 15;
@@ -22,8 +22,8 @@ function validContact(contact) {
 
 function readPin(body) {
   const { x, y } = body ?? {};
-  const inBounds = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
-  return inBounds(x, MAP_WIDTH) && inBounds(y, MAP_HEIGHT) ? { x, y } : null;
+  const ok = (v) => Number.isInteger(v) && Math.abs(v) <= PIN_LIMIT;
+  return ok(x) && ok(y) ? { x, y } : null;
 }
 
 /**
