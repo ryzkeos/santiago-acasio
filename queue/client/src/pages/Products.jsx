@@ -131,8 +131,8 @@ export default function Products() {
       <table className="table">
         <thead>
           <tr>
-            <th>Cover</th><th>Title</th><th>Issue</th><th>Publisher</th><th>Condition</th><th>Price</th><th>Stock</th>
-            {isAdmin && <th>Actions</th>}
+            <th>Cover</th><th>Title</th><th>Issue</th><th>Publisher</th><th>Condition</th><th>Price</th><th className="center">Stock</th>
+            {isAdmin && <th className="center">Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -144,10 +144,10 @@ export default function Products() {
               <td>{p.publisher}</td>
               <td>{p.condition}</td>
               <td>{formatMoney(p.priceCents)}</td>
-              <td>{p.stock === 0 ? <span className="pill pill-danger">Out of Stock</span> : p.stock}</td>
+              <td className="center">{p.stock === 0 ? <span className="pill pill-danger">Out of Stock</span> : p.stock}</td>
               {isAdmin && (
-                <td>
-                  <div className="row-actions">
+                <td className="center">
+                  <div className="row-actions center">
                     <button className="btn btn-secondary btn-sm" onClick={() => setForm(p)}>Edit</button>
                     <RestockControl product={p} onDone={load} />
                   </div>

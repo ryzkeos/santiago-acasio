@@ -100,7 +100,7 @@ export default function Users() {
 
       <table className="table">
         <thead>
-          <tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+          <tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th className="center">Actions</th></tr>
         </thead>
         <tbody>
           {users.map((u) => (
@@ -109,8 +109,8 @@ export default function Users() {
               <td>{u.fullName}</td>
               <td style={{ textTransform: 'capitalize' }}>{u.role}</td>
               <td><span className={`pill ${u.active ? 'pill-success' : 'pill-danger'}`}>{u.active ? 'Active' : 'Inactive'}</span></td>
-              <td>
-                <div className="row-actions">
+              <td className="center">
+                <div className="row-actions center">
                   {u.id !== me.id && (
                     <button className="btn btn-secondary btn-sm" onClick={() => toggle(u)}>
                       {u.active ? 'Deactivate' : 'Activate'}
