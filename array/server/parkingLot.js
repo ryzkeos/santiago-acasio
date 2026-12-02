@@ -7,6 +7,7 @@ const CATEGORIES = {
   ELECTRIC: { label: 'Electric', prefix: 'EV' },
   CAR: { label: 'Car', prefix: 'C' },
 };
+const BUILT_IN = [...TYPES]; // these three cannot be deleted
 const CAPACITY = { MOTORCYCLE: 4, ELECTRIC: 4, CAR: 6 }; // starting slots per floor
 
 // lot[floorIndex][type] = array, null = empty slot
@@ -14,8 +15,8 @@ const lot = Array.from({ length: FLOORS }, () =>
   Object.fromEntries(TYPES.map((t) => [t, new Array(CAPACITY[t]).fill(null)]))
 );
 
-const { insertTicket, closeTicket, getActiveTickets, getCapacityRows, saveCapacity, getCategoryRows, insertCategory } = require('./db');
-const { RATES, cleanRate, addRate, computeFee } = require('./rates');
+const { insertTicket, closeTicket, getActiveTickets, getCapacityRows, saveCapacity, getCategoryRows, insertCategory, deleteCategoryRows } = require('./db');
+const { RATES, cleanRate, addRate, dropRate, computeFee } = require('./rates');
 
 // ---- Helpers ----
 // Error with an HTTP status; the Express error handler turns it into { error: message }.
@@ -174,8 +175,23 @@ function addCategory({ label, first, next, slots }) {
   return { type, label, prefix };
 }
 
+// 7. Delete Category (admin): only a custom category with no parked vehicles.
+function removeCategory(type) {
+  if (!CATEGORIES[type]) throw err('Category not found.', 404);
+  if (BUILT_IN.includes(type)) throw err('Built-in categories cannot be deleted.', 400);
+  const parked = lot.reduce((n, f) => n + f[type].filter((v) => v !== null).length, 0);
+  if (parked > 0) throw err(`${parked} vehicle(s) still parked in ${CATEGORIES[type].label}. Release them first.`, 409);
+  deleteCategoryRows(type); // SQLite first
+  const { label } = CATEGORIES[type];
+  for (const f of lot) delete f[type];
+  TYPES.splice(TYPES.indexOf(type), 1);
+  delete CATEGORIES[type];
+  dropRate(type);
+  return { type, label };
+}
+
 function getCategories() {
-  return TYPES.map((type) => ({ type, ...CATEGORIES[type] }));
+  return TYPES.map((type) => ({ type, ...CATEGORIES[type], builtin: BUILT_IN.includes(type) }));
 }
 
 // ---- Startup + map ----
@@ -222,6 +238,7 @@ module.exports = {
   addSlots,
   removeSlots,
   addCategory,
+  removeCategory,
   getCategories,
   CATEGORIES,
   MAX_SLOTS,

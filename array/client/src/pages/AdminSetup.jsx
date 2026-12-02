@@ -4,7 +4,7 @@ import { SECTIONS, loadCategories, ordinal } from '../format.js';
 import Header from '../components/Header.jsx';
 import { Card, CardTitle, Field, Button, inputClass } from '../components/ui.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { LayersIcon, TicketIcon, CarIcon } from '../components/icons.jsx';
+import { LayersIcon, TicketIcon, CarIcon, TrashIcon } from '../components/icons.jsx';
 
 const EMPTY_CATEGORY = { label: '', first: '', next: '', slots: '' };
 const field = `${inputClass} min-w-0`;
@@ -61,6 +61,11 @@ export default function AdminSetup() {
     run('/admin/categories', 'POST', category, (r) => `${r.label} added.`, () => setCategory(EMPTY_CATEGORY));
   };
 
+  const deleteCategory = (s) => {
+    if (!window.confirm(`Delete ${s.label}? Its slots and price are removed.`)) return;
+    run(`/admin/categories/${s.type}`, 'DELETE', undefined, (r) => `${r.label} deleted.`, () => setSlots((x) => (x.type === s.type ? { ...x, type: 'CAR' } : x)));
+  };
+
   const current = map?.[Number(slots.floor) - 1]?.[slots.type]?.length;
   const setCat = (key) => (e) => setCategory({ ...category, [key]: e.target.value });
 
@@ -73,16 +78,24 @@ export default function AdminSetup() {
           <CardTitle title="Pricing" subtitle="Pesos per vehicle type. Every started hour is billed." icon={<TicketIcon className="size-6" />} />
           {rates && (
             <form noValidate onSubmit={saveRates} className="flex flex-col gap-3">
-              <div className="grid grid-cols-3 gap-3 text-sm font-medium text-ink-3">
+              <div className="grid grid-cols-[1fr_1fr_1fr_2.5rem] gap-3 text-sm font-medium text-ink-3">
                 <span>Vehicle Type</span>
                 <span>First Hour</span>
                 <span>Next Hours</span>
+                <span />
               </div>
               {SECTIONS.filter((s) => rates[s.type]).map((s) => (
-                <div key={s.type} className="grid grid-cols-3 items-center gap-3">
+                <div key={s.type} className="grid grid-cols-[1fr_1fr_1fr_2.5rem] items-center gap-3">
                   <span className="truncate font-semibold">{s.label}</span>
                   <input className={field} type="number" min="0" step="0.01" aria-label={`${s.label} First Hour`} value={rates[s.type].first} onChange={setRate(s.type, 'first')} />
                   <input className={field} type="number" min="0" step="0.01" aria-label={`${s.label} Next Hours`} value={rates[s.type].next} onChange={setRate(s.type, 'next')} />
+                  {s.builtin ? (
+                    <span />
+                  ) : (
+                    <button type="button" title={`Delete ${s.label}`} aria-label={`Delete ${s.label}`} onClick={() => deleteCategory(s)} className="flex size-10 items-center justify-center rounded-lg text-ink-3 hover:bg-tint hover:text-danger">
+                      <TrashIcon className="size-5" />
+                    </button>
+                  )}
                 </div>
               ))}
               <Button type="submit" className="mt-1 w-full">Save Prices</Button>

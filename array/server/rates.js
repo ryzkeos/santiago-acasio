@@ -40,6 +40,10 @@ function addRate(type, r) {
   RATES[type] = r;
 }
 
+function dropRate(type) {
+  delete RATES[type];
+}
+
 // Every hour or part of an hour counts as a full hour, minimum 1 hour.
 // Amount = first hour + (hours - 1) x next-hour price. 2h 10m on a 40 / 30 car -> 3 hours -> 100.
 function computeFee(type, timeIn, timeOut = new Date().toISOString()) {
@@ -49,4 +53,4 @@ function computeFee(type, timeIn, timeOut = new Date().toISOString()) {
   return { minutes: Math.floor(ms / 60000), hours, rate: first, nextRate: next, amount: first + (hours - 1) * next };
 }
 
-module.exports = { RATES, cleanRate, addRate, setRates, computeFee };
+module.exports = { RATES, cleanRate, addRate, dropRate, setRates, computeFee };

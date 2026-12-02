@@ -150,6 +150,13 @@ const insertCategory = db.transaction((type, label, prefix, floors, slots) => {
   for (let f = 1; f <= floors; f++) saveCapacity(f, type, slots);
 });
 
+// Removes a category with its slots and its price.
+const deleteCategoryRows = db.transaction((type) => {
+  db.prepare('DELETE FROM categories WHERE vehicle_type = ?').run(type);
+  db.prepare('DELETE FROM capacity WHERE vehicle_type = ?').run(type);
+  db.prepare('DELETE FROM rates WHERE vehicle_type = ?').run(type);
+});
+
 // ---- User queries ----
 // findUserByUsername / findUserById return the full row (incl. password_hash)
 // because login and requireAuth need it. Never send that row to the client.
@@ -242,6 +249,7 @@ module.exports = {
   saveCapacity,
   getCategoryRows,
   insertCategory,
+  deleteCategoryRows,
   findUserByUsername,
   findUserById,
   listStaff,

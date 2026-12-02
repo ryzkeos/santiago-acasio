@@ -4,7 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const { login, requireAuth, requireRole } = require('./auth');
 const { listStaff, createStaff, updateStaff, deleteOrDeactivateStaff } = require('./db');
-const { err, getMap, viewAvailability, issueTicket, releaseSlot, addSlots, removeSlots, addCategory, getCategories, normalizeTicketNo } = require('./parkingLot');
+const { err, getMap, viewAvailability, issueTicket, releaseSlot, addSlots, removeSlots, addCategory, removeCategory, getCategories, normalizeTicketNo } = require('./parkingLot');
 const { RATES, setRates } = require('./rates');
 
 const PORT = Number(process.env.PORT) || 3001;
@@ -143,6 +143,10 @@ app.get('/api/categories', requireAuth, (req, res) => res.json(getCategories()))
 app.post('/api/admin/categories', adminOnly, (req, res) => {
   const b = req.body ?? {};
   res.status(201).json(addCategory({ label: b.label, first: b.first, next: b.next, slots: Number(str(b.slots)) }));
+});
+
+app.delete('/api/admin/categories/:type', adminOnly, (req, res) => {
+  res.json(removeCategory(str(req.params.type).toUpperCase()));
 });
 
 // Error handler, keep it LAST. Added in M4 because login needs JSON errors; M5 reuses it.
