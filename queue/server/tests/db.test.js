@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import bcrypt from 'bcryptjs';
 import { db } from '../src/db/connection.js';
-import { seed } from '../src/db/seed.js';
+import { seed } from './fixtures.js';
+import { seed as seedAdmin, ADMIN } from '../src/db/seed.js';
+import { seedInfo } from '../src/db/seedInfo.js';
+import { seedReset } from '../src/db/seedReset.js';
 
 const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 
@@ -60,5 +63,19 @@ describe('database', () => {
     expect(count('users')).toBe(2);
     expect(count('products')).toBe(8);
     expect(count('orders')).toBe(0);
+  });
+
+  it('seed, seed:info and seed:reset work in order', () => {
+    seedReset(db);
+    seedAdmin(db);
+    seedAdmin(db);
+    expect(count('users')).toBe(1);
+    const admin = db.prepare('SELECT * FROM users').get();
+    expect(bcrypt.compareSync(ADMIN.password, admin.password_hash)).toBe(true);
+    expect(seedInfo()).toBe(true);
+    expect(seedInfo()).toBe(false);
+    expect([count('products'), count('orders'), count('sales')]).toEqual([8, 6, 2]);
+    seedReset(db);
+    expect(count('users') + count('products') + count('orders')).toBe(0);
   });
 });

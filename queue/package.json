@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "concurrently -n server,client \"npm:dev -w server\" \"npm:dev -w client\"",
     "test": "npm test -w server",
-    "seed": "npm run seed -w server"
+    "seed": "npm run seed -w server",
+    "seed:info": "npm run seed:info -w server",
+    "seed:reset": "npm run seed:reset -w server"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

@@ -15,12 +15,15 @@ Requires Node 20+.
 
 ```bash
 npm install     # installs both workspaces (server, client)
-npm run seed    # resets and seeds server/data/comics.db
+npm run seed        # creates the admin account
+npm run seed:info   # adds mock products, a clerk, orders and sales
+npm run seed:reset  # clears all data
 npm run dev     # API on :4000, client on :5173 (Vite proxies /api to :4000)
 npm test        # Vitest suite in server/
 ```
 
-Seeded logins: `admin / admin123` and `clerk / clerk123`.
+Admin: `admin@local.com / admin777`. Clerk (from `seed:info`): `clerk@local.com / clerk777`.
+Restart `npm run dev` after seeding so the queues reload.
 
 ## Order flow
 

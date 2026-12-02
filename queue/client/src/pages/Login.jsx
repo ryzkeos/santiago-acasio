@@ -38,9 +38,9 @@ export default function Login() {
       <div className="login-side">
       <form className="card login-card stack" onSubmit={submit}>
         <h1>Sign In</h1>
-        <p className="muted">Use your staff username and password.</p>
+        <p className="muted">Use your staff email or username and password.</p>
         <div>
-          <label className="label" htmlFor="username">Username</label>
+          <label className="label" htmlFor="username">Email or Username</label>
           <input id="username" className="input" value={username} autoComplete="username"
             onChange={(e) => setUsername(e.target.value)} required />
         </div>

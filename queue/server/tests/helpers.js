@@ -1,5 +1,5 @@
 import { db } from '../src/db/connection.js';
-import { seed } from '../src/db/seed.js';
+import { seed } from './fixtures.js';
 
 /** Resets the in-memory DB to the seeded users and products. */
 export function resetDb() {
