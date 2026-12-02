@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, getUser } from '../api.js';
+import { loadCategories } from '../format.js';
 import Header from '../components/Header.jsx';
 import FloorMap from '../components/FloorMap.jsx';
 import FloorSummary from '../components/FloorSummary.jsx';
@@ -14,7 +15,8 @@ export default function AdminMap() {
 
   const refresh = useCallback(async () => {
     try {
-      setMap(await api('/parking/map'));
+      const [m] = await Promise.all([api('/parking/map'), loadCategories()]);
+      setMap(m);
     } catch {
       /* keep the last map */
     }

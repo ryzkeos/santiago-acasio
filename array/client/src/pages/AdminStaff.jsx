@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, getUser } from '../api.js';
 import Header from '../components/Header.jsx';
-import { Card, CardTitle, Field, Button, StatusPill, inputClass } from '../components/ui.jsx';
+import { Card, CardTitle, Field, Button, inputClass } from '../components/ui.jsx';
+import { useToast } from '../components/Toast.jsx';
 import { UsersIcon } from '../components/icons.jsx';
 
 const EMPTY_ADD = { username: '', fullName: '', password: '' };
@@ -14,9 +15,8 @@ export default function AdminStaff() {
   const [add, setAdd] = useState(EMPTY_ADD);
   const [editing, setEditing] = useState(null); // { staff, focus: 'fullName' | 'password' } or null
   const [edit, setEdit] = useState({ fullName: '', password: '' });
-  const [status, setStatus] = useState({ message: '', kind: 'success' });
+  const [toast, say] = useToast();
 
-  const say = (message, kind = 'success') => setStatus({ message, kind });
 
   const load = useCallback(async () => {
     try {
@@ -85,9 +85,8 @@ export default function AdminStaff() {
 
   return (
     <div className="min-h-screen bg-bg font-sans text-ink">
-      <Header user={user} tabs>
-        <StatusPill message={status.message} kind={status.kind} />
-      </Header>
+      <Header user={user} tabs />
+      {toast}
       <main className="grid grid-cols-12 content-start gap-6 px-6 py-6 short:gap-4 short:py-4">
         <div className="col-span-12 flex flex-col gap-6 short:gap-4">
           {editing ? (
@@ -103,7 +102,7 @@ export default function AdminStaff() {
                     onChange={(e) => setEdit({ ...edit, fullName: e.target.value })}
                   />
                 </Field>
-                <Field label="New password" hint="Leave blank to keep">
+                <Field label="New Password" hint="Leave blank to keep">
                   <input
                     className={inputClass}
                     type="password"
@@ -121,7 +120,7 @@ export default function AdminStaff() {
             </Card>
           ) : (
             <Card>
-              <CardTitle title="Add staff" subtitle="Create a login for a new staff member." icon={<UsersIcon className="size-6" />} />
+              <CardTitle title="Add Staff" subtitle="Create a login for a new staff member." icon={<UsersIcon className="size-6" />} />
               <form noValidate className="grid items-end gap-4 md:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_auto]" onSubmit={addStaff}>
                 <Field label="Username">
                   <input className={inputClass} autoComplete="off" value={add.username} onChange={(e) => setAdd({ ...add, username: e.target.value })} />
@@ -138,13 +137,13 @@ export default function AdminStaff() {
                     onChange={(e) => setAdd({ ...add, password: e.target.value })}
                   />
                 </Field>
-                <Button type="submit" className="w-full md:col-span-3 xl:col-span-1 xl:w-44">Add staff</Button>
+                <Button type="submit" className="w-full md:col-span-3 xl:col-span-1 xl:w-44">Add Staff</Button>
               </form>
             </Card>
           )}
 
           <Card>
-            <CardTitle title="Staff accounts" subtitle="Edit, reset, deactivate, or delete staff." icon={<UsersIcon className="size-6" />} meta={`${staff.length} staff`} />
+            <CardTitle title="Staff Accounts" subtitle="Edit, reset, deactivate, or delete staff." icon={<UsersIcon className="size-6" />} meta={`${staff.length} staff`} />
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead>
@@ -177,7 +176,7 @@ export default function AdminStaff() {
                       <td>
                         <div className="flex flex-wrap justify-end gap-1">
                           <button type="button" className={actionClass} onClick={() => startEdit(s, 'fullName')}>Edit</button>
-                          <button type="button" className={actionClass} onClick={() => startEdit(s, 'password')}>Reset password</button>
+                          <button type="button" className={actionClass} onClick={() => startEdit(s, 'password')}>Reset Password</button>
                           <button type="button" className={actionClass} onClick={() => setActive(s, !s.isActive)}>
                             {s.isActive ? 'Deactivate' : 'Activate'}
                           </button>

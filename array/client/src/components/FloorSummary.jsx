@@ -23,7 +23,7 @@ export default function FloorSummary({ map, floor, className = '' }) {
       <CardTitle title={`${ordinal(floor)} Floor`} subtitle="Free slots right now." icon={<BuildingIcon className="size-6" />} />
 
       <div className="flex flex-col gap-3 rounded-xl border border-tint-line bg-tint p-4">
-        <span className="text-sm font-medium text-ink-2">Available on this floor</span>
+        <span className="text-sm font-medium text-ink-2">Available on This Floor</span>
         <p className="flex items-baseline gap-2">
           <span className="text-4xl font-extrabold tracking-tight text-accent short:text-3xl">{free}</span>
           <span className="text-sm text-ink-3">of {total} slots</span>
@@ -35,7 +35,7 @@ export default function FloorSummary({ map, floor, className = '' }) {
 
       <div className="flex flex-col">
         {rows.map((r) => {
-          const TypeIcon = TYPE_ICON[r.type];
+          const TypeIcon = TYPE_ICON[r.type] ?? CarIcon;
           return (
             <div key={r.type} className="flex items-center gap-3 border-t border-divider py-3.5 first:border-t-0 short:py-2.5">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint text-accent">

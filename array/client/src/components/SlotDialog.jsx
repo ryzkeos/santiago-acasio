@@ -17,7 +17,7 @@ export default function SlotDialog({ vehicle, onClose, onRelease }) {
     return () => clearInterval(id);
   }, []);
 
-  const fee = computeFee(vehicle.rate, vehicle.timeIn, now);
+  const fee = computeFee(vehicle.rate, vehicle.timeIn, now, vehicle.nextRate);
 
   async function release() {
     setBusy(true);
@@ -31,7 +31,7 @@ export default function SlotDialog({ vehicle, onClose, onRelease }) {
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold tracking-tight">{ordinal(vehicle.floor)} Floor · Slot {slotCode(vehicle.type, vehicle.slot)}</h2>
-          <p className="text-sm text-ink-3">Currently parked</p>
+          <p className="text-sm text-ink-3">Currently Parked</p>
         </div>
         <span className="rounded-lg bg-tint px-3 py-1.5 text-lg font-extrabold text-accent">{vehicle.ticketNo}</span>
       </div>
@@ -42,8 +42,9 @@ export default function SlotDialog({ vehicle, onClose, onRelease }) {
         <Row label="Vehicle Type" value={typeLabel(vehicle.type)} />
         <Row label="Time In" value={dateTime(vehicle.timeIn)} />
         <Row label="Time Parked" value={duration(fee.minutes)} />
-        <Row label="Rate" value={`${peso(vehicle.rate)} / hour`} />
-        <Row label={`Fee so far (${fee.hours} hr)`} value={peso(fee.amount)} strong />
+        <Row label="First Hour" value={peso(vehicle.rate)} />
+        <Row label="Next Hours" value={`${peso(vehicle.nextRate)} / hour`} />
+        <Row label={`Fee So Far (${fee.hours} hr)`} value={peso(fee.amount)} strong />
       </dl>
 
       <div className="mt-5 flex gap-3">

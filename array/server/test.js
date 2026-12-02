@@ -2,6 +2,7 @@
 // Spec: specs/M3-array-engine.md (checkpoint)
 // Tip: delete parking.db first so the lot starts empty.
 const lot = require('./parkingLot');
+lot.loadFromDb();
 
 function expect(label, fn, status) {
   try {
@@ -64,3 +65,26 @@ expect('fee 70 min car = 2h = 80',      () => { const f = computeFee('CAR', t0, 
 expect('fee 130 min motorcycle = 3h = 60', () => { const f = computeFee('MOTORCYCLE', t0, at(130)); if (f.amount !== 60) throw new Error(JSON.stringify(f)); });
 expect('fee 61 min electric = 2h = 60', () => { const f = computeFee('ELECTRIC', t0, at(61));   if (f.amount !== 60) throw new Error(JSON.stringify(f)); });
 expect('release returns the receipt',   () => { const v = lot.issueTicket({ ...car, plateNo: 'RCP 1', floor: 3, slot: 1 }, 1); const r = lot.releaseSlot(v.ticketNo, 1, 'Juan'); if (r.amount !== 40 || r.releasedBy !== 'Juan') throw new Error(JSON.stringify(r)); return r.amount; });
+
+// Admin settings
+const { setRates } = require('./rates');
+expect('add 2 slots to 3F Motorcycle', () => lot.addSlots(3, 'MOTORCYCLE', 2));
+expect('issue the new slot 6',          () => lot.issueTicket({ ...car, plateNo: 'NEW 6', type: 'MOTORCYCLE', floor: 3, slot: 6 }, 1));
+expect('add 0 slots → 400',             () => lot.addSlots(1, 'CAR', 0), 400);
+expect('add past the cap → 400',        () => lot.addSlots(1, 'CAR', 99), 400);
+expect('rates 40 / 30, 3 hours = 100',  () => { setRates({ CAR: { first: 40, next: 30 } }); const f = computeFee('CAR', '2026-01-01T00:00:00Z', '2026-01-01T02:10:00Z'); return f.amount === 100 ? 'ok' : `got ${f.amount}`; });
+expect('rate 0 → 400',                  () => setRates({ CAR: { first: 0, next: 5 } }), 400);
+expect('add category Truck',            () => lot.addCategory({ label: 'Truck', first: 80, next: 60, slots: 3 }));
+expect('park a Truck on 2F slot 3',      () => lot.issueTicket({ ...car, plateNo: 'TRK 1', type: 'TRUCK', floor: 2, slot: 3 }, 1));
+expect('Truck slot 4 → 400',             () => lot.issueTicket({ ...car, plateNo: 'TRK 2', type: 'TRUCK', floor: 2, slot: 4 }, 1), 400);
+expect('same category again → 409',      () => lot.addCategory({ label: 'truck', first: 1, next: 1, slots: 1 }), 409);
+expect('remove 1 slot from 1F Electric', () => lot.removeSlots(1, 'ELECTRIC', 1));
+expect('remove occupied slot → 409',     () => lot.removeSlots(2, 'TRUCK', 1), 409);
+expect('remove all slots → 400',         () => lot.removeSlots(1, 'CAR', 99), 400);
+expect('delete Truck with a truck parked → 409', () => lot.removeCategory('TRUCK'), 409);
+expect('delete unknown category → 404',  () => lot.removeCategory('NOPE'), 404);
+expect('release the truck',              () => lot.releaseSlot('T-0010', 1));
+expect('delete Truck',                   () => lot.removeCategory('TRUCK'));
+expect('Truck is gone → 400',            () => lot.viewAvailability(1, 'TRUCK'), 400);
+expect('delete Car with cars parked → 409', () => lot.removeCategory('CAR'), 409);
+expect('delete Electric (starting type)', () => lot.removeCategory('ELECTRIC'));

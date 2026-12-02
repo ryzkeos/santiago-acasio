@@ -4,7 +4,8 @@ const express = require('express');
 const cors = require('cors');
 const { login, requireAuth, requireRole } = require('./auth');
 const { listStaff, createStaff, updateStaff, deleteOrDeactivateStaff } = require('./db');
-const { err, getMap, viewAvailability, issueTicket, releaseSlot, normalizeTicketNo } = require('./parkingLot');
+const { err, getMap, viewAvailability, issueTicket, releaseSlot, addSlots, removeSlots, addCategory, removeCategory, getCategories, normalizeTicketNo } = require('./parkingLot');
+const { RATES, setRates } = require('./rates');
 
 const PORT = Number(process.env.PORT) || 3001;
 const app = express();
@@ -28,7 +29,7 @@ app.post('/api/auth/login', (req, res) => {
 // M5 · parking routes. Convert the input here (everything arrives as strings), then call parkingLot.js.
 // str() turns any value, even a missing one or an object, into a trimmed string, so nothing can crash a route.
 const str = (v) => String(v ?? '').trim();
-const staffOnly = [requireAuth, requireRole('STAFF')];
+const staffOnly = [requireAuth]; // staff and admin can both park and release
 
 app.get('/api/parking/map', requireAuth, (req, res) => {
   res.json(getMap());
@@ -114,6 +115,38 @@ app.delete('/api/admin/staff/:id', adminOnly, (req, res) => {
   if (!result) throw err(NO_STAFF, 404);
   if (result.deleted) return res.status(204).end();
   res.json({ deactivated: true }); // has ticket history, so the row is kept
+});
+
+// Prices and slots. Everyone signed in can read the rates; only the admin changes them.
+app.get('/api/rates', requireAuth, (req, res) => res.json(RATES));
+
+// body: { rates: { CAR: { first: 40, next: 30 }, ... } }; first = first hour, next = each hour after
+app.put('/api/admin/rates', adminOnly, (req, res) => {
+  res.json(setRates(req.body?.rates));
+});
+
+// body: { floor, type, count }
+app.post('/api/admin/slots', adminOnly, (req, res) => {
+  const b = req.body ?? {};
+  res.status(201).json(addSlots(Number(str(b.floor)), str(b.type).toUpperCase(), Number(str(b.count))));
+});
+
+app.post('/api/admin/slots/remove', adminOnly, (req, res) => {
+  const b = req.body ?? {};
+  res.json(removeSlots(Number(str(b.floor)), str(b.type).toUpperCase(), Number(str(b.count))));
+});
+
+// Vehicle categories. Everyone signed in can read them; only the admin adds one.
+app.get('/api/categories', requireAuth, (req, res) => res.json(getCategories()));
+
+// body: { label, first, next, slots }  (slots = slots on each floor)
+app.post('/api/admin/categories', adminOnly, (req, res) => {
+  const b = req.body ?? {};
+  res.status(201).json(addCategory({ label: b.label, first: b.first, next: b.next, slots: Number(str(b.slots)) }));
+});
+
+app.delete('/api/admin/categories/:type', adminOnly, (req, res) => {
+  res.json(removeCategory(str(req.params.type).toUpperCase()));
 });
 
 // Error handler, keep it LAST. Added in M4 because login needs JSON errors; M5 reuses it.

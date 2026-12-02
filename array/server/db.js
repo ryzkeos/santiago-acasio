@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   ticket_no    TEXT UNIQUE,
   plate_no     TEXT NOT NULL,
   model        TEXT NOT NULL,
-  vehicle_type TEXT NOT NULL CHECK (vehicle_type IN ('MOTORCYCLE','ELECTRIC','CAR')),
+  vehicle_type TEXT NOT NULL,
   floor        INTEGER NOT NULL CHECK (floor BETWEEN 1 AND 3),
   slot         INTEGER NOT NULL,
   status       TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','RELEASED')),
@@ -33,7 +33,58 @@ CREATE TABLE IF NOT EXISTS tickets (
   issued_by    INTEGER REFERENCES users(id),
   released_by  INTEGER REFERENCES users(id)
 );
+
+CREATE TABLE IF NOT EXISTS rates (
+  vehicle_type TEXT PRIMARY KEY,
+  first_hour   REAL NOT NULL,
+  next_hour    REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  vehicle_type TEXT PRIMARY KEY,
+  label        TEXT NOT NULL,
+  prefix       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS capacity (
+  floor        INTEGER NOT NULL,
+  vehicle_type TEXT NOT NULL,
+  slots        INTEGER NOT NULL,
+  PRIMARY KEY (floor, vehicle_type)
+);
 `);
+
+// Older databases limited tickets to 3 vehicle types. Rebuild the table once without that limit.
+const ticketsSql = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'tickets'").get()?.sql ?? '';
+if (/vehicle_type IN/.test(ticketsSql)) {
+  const fresh = ticketsSql
+    .replace(/ CHECK \(vehicle_type IN \([^)]*\)\)/, '')
+    .replace(/CREATE TABLE (IF NOT EXISTS )?"?tickets"?/, 'CREATE TABLE tickets_new');
+  db.exec(`BEGIN; ${fresh}; INSERT INTO tickets_new SELECT * FROM tickets; DROP TABLE tickets; ALTER TABLE tickets_new RENAME TO tickets; COMMIT;`);
+}
+
+// One-time start data: the three starting categories live in the database like any other,
+// so the admin can delete them. The meta row stops them from coming back after a restart.
+const STARTING = [
+  ['MOTORCYCLE', 'Motorcycle', 'M', 4, 20],
+  ['ELECTRIC', 'Electric', 'EV', 4, 30],
+  ['CAR', 'Car', 'C', 6, 40],
+]; // type, label, prefix, slots per floor, price per hour
+if (!db.prepare("SELECT 1 FROM meta WHERE key = 'seed_v1'").get()) {
+  db.transaction(() => {
+    for (const [type, label, prefix, slots, price] of STARTING) {
+      db.prepare('INSERT OR IGNORE INTO categories (vehicle_type, label, prefix) VALUES (?, ?, ?)').run(type, label, prefix);
+      db.prepare('INSERT OR IGNORE INTO rates (vehicle_type, first_hour, next_hour) VALUES (?, ?, ?)').run(type, price, price);
+      for (let f = 1; f <= 3; f++) db.prepare('INSERT OR IGNORE INTO capacity (floor, vehicle_type, slots) VALUES (?, ?, ?)').run(f, type, slots);
+    }
+    db.prepare("INSERT INTO meta (key, value) VALUES ('seed_v1', '1')").run();
+  })();
+}
 
 // ---- Seed ----
 const insertUser = db.prepare(
@@ -96,6 +147,38 @@ const activeTicketsStmt = db.prepare("SELECT * FROM tickets WHERE status = 'ACTI
 function getActiveTickets() {
   return activeTicketsStmt.all().map(toVehicle);
 }
+
+// ---- Rates and capacity (admin settings) ----
+const getRateRows = () => db.prepare('SELECT * FROM rates').all();
+const saveRate = (type, first, next) =>
+  db
+    .prepare(
+      `INSERT INTO rates (vehicle_type, first_hour, next_hour) VALUES (?, ?, ?)
+       ON CONFLICT(vehicle_type) DO UPDATE SET first_hour = excluded.first_hour, next_hour = excluded.next_hour`
+    )
+    .run(type, first, next);
+const getCapacityRows = () => db.prepare('SELECT * FROM capacity').all();
+const saveCapacity = (floor, type, slots) =>
+  db
+    .prepare(
+      `INSERT INTO capacity (floor, vehicle_type, slots) VALUES (?, ?, ?)
+       ON CONFLICT(floor, vehicle_type) DO UPDATE SET slots = excluded.slots`
+    )
+    .run(floor, type, slots);
+
+const getCategoryRows = () => db.prepare("SELECT * FROM categories ORDER BY CASE vehicle_type WHEN 'MOTORCYCLE' THEN 0 WHEN 'ELECTRIC' THEN 1 WHEN 'CAR' THEN 2 ELSE 3 END, rowid").all();
+// A new category and its slots on every floor, in one transaction.
+const insertCategory = db.transaction((type, label, prefix, floors, slots) => {
+  db.prepare('INSERT INTO categories (vehicle_type, label, prefix) VALUES (?, ?, ?)').run(type, label, prefix);
+  for (let f = 1; f <= floors; f++) saveCapacity(f, type, slots);
+});
+
+// Removes a category with its slots and its price.
+const deleteCategoryRows = db.transaction((type) => {
+  db.prepare('DELETE FROM categories WHERE vehicle_type = ?').run(type);
+  db.prepare('DELETE FROM capacity WHERE vehicle_type = ?').run(type);
+  db.prepare('DELETE FROM rates WHERE vehicle_type = ?').run(type);
+});
 
 // ---- User queries ----
 // findUserByUsername / findUserById return the full row (incl. password_hash)
@@ -183,6 +266,13 @@ module.exports = {
   insertTicket,
   closeTicket,
   getActiveTickets,
+  getRateRows,
+  saveRate,
+  getCapacityRows,
+  saveCapacity,
+  getCategoryRows,
+  insertCategory,
+  deleteCategoryRows,
   findUserByUsername,
   findUserById,
   listStaff,

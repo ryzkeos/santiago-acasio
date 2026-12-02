@@ -1,73 +1,45 @@
 # Robinsons Parking Slot Grabber System
 
-A web app for managing a three-floor parking lot. Staff issue parking tickets to the first free slot for a vehicle type (motorcycle, electric, or car) and release them when the vehicle leaves. An admin manages staff accounts and watches a live map of every floor.
+Smart Parking Slot Assignment
 
-<<<<<<< HEAD
-The parking lot is held in fixed-size arrays (`lot[floor][type][slot]`), and finding, issuing, and releasing slots uses plain linear search over those arrays. The project was built for a data structures and algorithms course.
-=======
-- **Stack:** React 19 + Vite + Tailwind CSS v4 (client) · Node.js 22 + Express 4 + SQLite via `better-sqlite3` (server)
-- **Design:** Clean Minimal. Light neutrals, one blue accent, everything on a 12-column grid
->>>>>>> 534696c83b56ac3970cec487ac5a9688da51c0aa
+## About
 
-**Stack:** React 19, Vite, and Tailwind CSS v4 for the client. Node.js 22, Express 4, and SQLite (`better-sqlite3`) for the server.
+A web app for managing a three-floor parking lot. The lot is held in fixed-size arrays (`lot[floor][type][slot]`) and every search, issue, and release uses plain linear search or direct index access. Built for a data structures and algorithms course.
+
+- Staff and admin both park and release vehicles. Click an open slot to issue a ticket, click a taken slot to release it and print the receipt.
+- Admin also manages staff accounts, sets prices per vehicle type (first hour and next hours), adds or removes slots in any floor section, and adds new vehicle categories.
+- Fee = first hour price + (billed hours - 1) x next hours price. Every started hour is billed.
+
+Stack: React 19, Vite, Tailwind CSS v4 (client). Node.js 22, Express 4, SQLite via `better-sqlite3` (server).
 
 ## Installation
 
-You need **Node.js 22 or newer**.
+Needs Node.js 22 or newer.
 
 ```bash
-git clone https://github.com/weimodein/robinsons-parking-slot-grabber.git
-cd robinsons-parking-slot-grabber
+cd server && npm install && npm run dev
+cd client && npm install && npm run dev
 ```
 
-<<<<<<< HEAD
-Start the API server, which runs on http://localhost:3001:
+API runs on http://localhost:3001 and the client on http://localhost:5173. Sign in as `admin` / `admin123`, then create staff accounts from the Staff Accounts tab.
 
-```bash
-cd server
-npm install
-npm run dev
-```
-=======
-Admin login: set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `server/.env` (defaults `admin` / `admin123`). Create staff accounts (for example `juan`) from the admin page.
+Optional: copy `server/.env.example` to `server/.env` to set `PORT`, `JWT_SECRET`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD`. The admin login is read only when the database is first created. To change it later, delete `server/parking.db*` (this erases all data) and restart. Set your own `JWT_SECRET` before deploying.
 
-Optional settings: copy `server/.env.example` to `server/.env` to set `PORT`, `JWT_SECRET`, and the admin login. The admin login is only read when the admin account is first created, so after changing it delete `server/parking.db*` (this erases all data) and restart. The npm scripts load it automatically (Node 22.9+); without it the dev defaults are used. Set your own `JWT_SECRET` before deploying anywhere real.
+## Usage
 
->>>>>>> 534696c83b56ac3970cec487ac5a9688da51c0aa
+- Dashboard: Vehicle Entry, Vehicle Exit, and the floor map. Open slot opens the entry dialog, taken slot opens the exit dialog.
+- Pricing & Slots (admin): save prices, add or remove slots (1 to 24 per section, removed slots must be empty), add a vehicle category (name, prices, slots per floor). Every category has a delete button in the Pricing rows (blocked while vehicles are parked in it).
+- Staff Accounts (admin): add, edit, reset password, deactivate, delete.
+- Floor Map (admin): live read-only view.
+- Engine test: `cd server && node test.js` (delete `parking.db*` first).
 
-In a second terminal, start the client, which runs on http://localhost:5173:
+## Credits
 
-<<<<<<< HEAD
-```bash
-cd client
-npm install
-npm run dev
-```
+Built for a data structures and algorithms course.
 
-Open http://localhost:5173 and sign in as the admin (`admin` / `admin123`). Create staff accounts from the admin page.
+## Version History
 
-### Optional configuration
-
-Copy `server/.env.example` to `server/.env` to set `PORT`, `JWT_SECRET`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD`. The admin login is read only when the database is first created. To apply a new one, delete `server/parking.db*` and restart; this erases all data. Set your own `JWT_SECRET` before deploying.
-=======
-```text
-parking-grabber/
-├─ server/
-│  ├─ index.js                # Express app, routes, error handler   (M1, M4, M5, M7)
-│  ├─ db.js                   # SQLite tables, seed admin, queries   (M2)
-│  ├─ parkingLot.js           # arrays + the 3 algorithms             (M3)
-│  ├─ auth.js                 # login, requireAuth, requireRole      (M4)
-│  ├─ test.js                 # array engine test script              (M3)
-│  └─ parking.db              # created on first run (git-ignored)
-└─ client/
-   ├─ index.html              # Inter font link
-   ├─ vite.config.js          # React + Tailwind plugins, /api proxy
-   └─ src/
-      ├─ index.css            # @import "tailwindcss" + @theme tokens
-      ├─ main.jsx
-      ├─ App.jsx              # routes + role guard                   (M4)
-      ├─ api.js               # fetch wrapper with the token          (M4)
-      ├─ pages/               # Login, StaffDashboard, AdminStaff, AdminMap
-      └─ components/          # ui.jsx (shared pieces) + dashboard components
-```
->>>>>>> 534696c83b56ac3970cec487ac5a9688da51c0aa
+- v0.3.1: delete any vehicle category, including the starting three
+- v0.3: toast messages, remove slots, vehicle categories, one-line latest ticket table
+- v0.2: admin can park and release, per-type pricing (first hour, next hours), add slots, entry dialog, title case labels
+- v0.1: staff dashboard, admin staff accounts, floor map, receipts

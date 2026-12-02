@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api/client.js';
 
 // Breadcrumb trails rendered as a thin bar right below the header, on every user page.
@@ -16,34 +16,43 @@ const SECTION_LABELS = {
   '/finished': 'Finished',
 };
 
-const STEP_LABELS = ['', 'Information', 'Synopsis', 'Characters', 'Summary'];
+const STEP_LABELS = {
+  synopsis: 'Synopsis',
+  characters: 'Characters',
+  summary: 'Summary',
+  story: 'Story',
+};
 
 export default function Breadcrumbs() {
   const { pathname } = useLocation();
   const parts = pathname.split('/').filter(Boolean);
 
-  // The comic flow: /comics/:id and /comics/:id/<step>
-  if (parts[0] === 'comics' && parts[1]) {
-    return <ComicTrail id={parts[1]} step={parts[2]} />;
+  // The comic pages: /comics/:id, /comics/:id/<step>, and the same under /details/:id.
+  if ((parts[0] === 'comics' || parts[0] === 'details') && parts[1]) {
+    return <ComicTrail base={parts[0]} id={parts[1]} step={parts[2]} />;
   }
 
-  if (parts.length === 0) return null; // the catalog is home; no trail
-
   // Section pages: /stack, /genres, /publishers/:name, /authors/:name, /decades …
-  const first = `/${parts[0]}`;
-  const base = SECTION_LABELS[first] ?? parts[0].replace(/^\w/, (c) => c.toUpperCase());
   const trail = [{ to: '/', label: 'All Books' }];
-  if (parts.length === 1) {
-    trail.push({ label: base });
+  if (parts.length === 0) {
+    return <Trail trail={[{ label: 'All Books' }]} />; // home: single crumb, no link
   } else {
-    trail.push({ to: first, label: base });
-    trail.push({ label: decodeURIComponent(parts.slice(1).join('/')).replace(/^\w/, (c) => c.toUpperCase()) });
+    const first = `/${parts[0]}`;
+    const base = SECTION_LABELS[first] ?? decodeURIComponent(parts[0]).replace(/^\w/, (c) => c.toUpperCase());
+    if (parts.length === 1) {
+      trail.push({ label: base });
+    } else {
+      trail.push({ to: first, label: base });
+      trail.push({ label: decodeURIComponent(parts.slice(1).join('/')).replace(/^\w/, (c) => c.toUpperCase()) });
+    }
   }
   return <Trail trail={trail} />;
 }
 
-// The trail for a comic flow page: All Books › Title › Step, with live prev/next peeking.
-function ComicTrail({ id, step }) {
+// The trail for a comic page: All Books › Title › every step walked so far › current step.
+// The walk accumulates in sessionStorage per comic: moving Information → Synopsis →
+// Characters APPENDS each step, and going back to an earlier step truncates the walk there.
+function ComicTrail({ base, id, step }) {
   const [comic, setComic] = useState(null);
   useEffect(() => {
     let current = true;
@@ -51,33 +60,44 @@ function ComicTrail({ id, step }) {
     return () => { current = false; };
   }, [id]);
 
+  // The crumb for the page we're on right now.
+  const current = {
+    to: `/${base}/${id}${step ? `/${step}` : ''}`,
+    label: step ? (STEP_LABELS[step] ?? step) : 'Information',
+  };
+
+  // Merge it into this comic's walked trail.
+  const walk = (() => {
+    let saved = [];
+    try { saved = JSON.parse(sessionStorage.getItem(`trailWalk-${id}`)) ?? []; } catch { saved = []; }
+    const seenAt = saved.findIndex((c) => c.to === current.to);
+    const next = seenAt >= 0 ? saved.slice(0, seenAt + 1) : [...saved, current];
+    sessionStorage.setItem(`trailWalk-${id}`, JSON.stringify(next));
+    return next;
+  })();
+
   const trail = [{ to: '/', label: 'All Books' }];
-  if (comic) trail.push({ to: `/comics/${id}`, label: comic.title });
-  if (step) trail.push({ label: STEP_LABELS[stepSuffix(step)] ?? step });
-
-  return (
-    <div className="border-b border-border bg-surface/60">
-      <Trail trail={trail} />
-    </div>
-  );
-}
-
-function stepSuffix(suffix) {
-  const map = { synopsis: 1, characters: 2, summary: 3 };
-  return map[suffix] ?? 0;
+  if (comic) trail.push({ to: `/${base}/${id}`, label: comic.title });
+  trail.push(...walk);
+  return <Trail trail={trail} />;
 }
 
 function Trail({ trail }) {
   return (
-    <nav aria-label="Trail" className="mx-auto flex w-full max-w-5xl items-center gap-2 overflow-x-auto px-4 py-2 text-[13px] font-bold sm:px-10">
-      {trail.map((part, i) => (
-        <span key={i} className="flex shrink-0 items-center gap-2">
-          {i > 0 && <span className="text-muted opacity-60">›</span>}
-          {part.to && i < trail.length - 1
-            ? <Link to={part.to} className="text-muted hover:text-accent">{part.label}</Link>
-            : <span className={i === trail.length - 1 ? 'text-text' : 'text-muted'}>{part.label}</span>}
-        </span>
-      ))}
-    </nav>
+    <div className="border-b border-border bg-surface">
+      <nav aria-label="Trail" className="mx-auto flex w-full max-w-5xl items-center gap-2 overflow-x-auto px-4 py-2 text-[13px] font-bold sm:px-10">
+        {trail.map((part, i) => {
+          const last = i === trail.length - 1;
+          return (
+            <span key={i} className="flex shrink-0 items-center gap-2">
+              {i > 0 && <span className="text-muted opacity-60">›</span>}
+              {part.to && !last
+                ? <Link to={part.to} className="text-muted hover:text-accent">{part.label}</Link>
+                : <span className={last ? 'text-text' : 'text-muted'}>{part.label}</span>}
+            </span>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
