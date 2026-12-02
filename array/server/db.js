@@ -40,6 +40,11 @@ CREATE TABLE IF NOT EXISTS rates (
   next_hour    REAL NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS categories (
   vehicle_type TEXT PRIMARY KEY,
   label        TEXT NOT NULL,
@@ -61,6 +66,24 @@ if (/vehicle_type IN/.test(ticketsSql)) {
     .replace(/ CHECK \(vehicle_type IN \([^)]*\)\)/, '')
     .replace(/CREATE TABLE (IF NOT EXISTS )?"?tickets"?/, 'CREATE TABLE tickets_new');
   db.exec(`BEGIN; ${fresh}; INSERT INTO tickets_new SELECT * FROM tickets; DROP TABLE tickets; ALTER TABLE tickets_new RENAME TO tickets; COMMIT;`);
+}
+
+// One-time start data: the three starting categories live in the database like any other,
+// so the admin can delete them. The meta row stops them from coming back after a restart.
+const STARTING = [
+  ['MOTORCYCLE', 'Motorcycle', 'M', 4, 20],
+  ['ELECTRIC', 'Electric', 'EV', 4, 30],
+  ['CAR', 'Car', 'C', 6, 40],
+]; // type, label, prefix, slots per floor, price per hour
+if (!db.prepare("SELECT 1 FROM meta WHERE key = 'seed_v1'").get()) {
+  db.transaction(() => {
+    for (const [type, label, prefix, slots, price] of STARTING) {
+      db.prepare('INSERT OR IGNORE INTO categories (vehicle_type, label, prefix) VALUES (?, ?, ?)').run(type, label, prefix);
+      db.prepare('INSERT OR IGNORE INTO rates (vehicle_type, first_hour, next_hour) VALUES (?, ?, ?)').run(type, price, price);
+      for (let f = 1; f <= 3; f++) db.prepare('INSERT OR IGNORE INTO capacity (floor, vehicle_type, slots) VALUES (?, ?, ?)').run(f, type, slots);
+    }
+    db.prepare("INSERT INTO meta (key, value) VALUES ('seed_v1', '1')").run();
+  })();
 }
 
 // ---- Seed ----
@@ -143,7 +166,7 @@ const saveCapacity = (floor, type, slots) =>
     )
     .run(floor, type, slots);
 
-const getCategoryRows = () => db.prepare('SELECT * FROM categories ORDER BY rowid').all();
+const getCategoryRows = () => db.prepare("SELECT * FROM categories ORDER BY CASE vehicle_type WHEN 'MOTORCYCLE' THEN 0 WHEN 'ELECTRIC' THEN 1 WHEN 'CAR' THEN 2 ELSE 3 END, rowid").all();
 // A new category and its slots on every floor, in one transaction.
 const insertCategory = db.transaction((type, label, prefix, floors, slots) => {
   db.prepare('INSERT INTO categories (vehicle_type, label, prefix) VALUES (?, ?, ?)').run(type, label, prefix);

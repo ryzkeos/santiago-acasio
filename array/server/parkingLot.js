@@ -1,19 +1,11 @@
 // The array data structure and the 3 algorithms.
 // Spec: specs/M3-array-engine.md
 const FLOORS = 3;
-const TYPES = ['MOTORCYCLE', 'ELECTRIC', 'CAR']; // the admin can add more (see addCategory)
-const CATEGORIES = {
-  MOTORCYCLE: { label: 'Motorcycle', prefix: 'M' },
-  ELECTRIC: { label: 'Electric', prefix: 'EV' },
-  CAR: { label: 'Car', prefix: 'C' },
-};
-const BUILT_IN = [...TYPES]; // these three cannot be deleted
-const CAPACITY = { MOTORCYCLE: 4, ELECTRIC: 4, CAR: 6 }; // starting slots per floor
+const TYPES = []; // vehicle categories in display order, filled by loadFromDb from SQLite
+const CATEGORIES = {}; // type -> { label, prefix }
 
 // lot[floorIndex][type] = array, null = empty slot
-const lot = Array.from({ length: FLOORS }, () =>
-  Object.fromEntries(TYPES.map((t) => [t, new Array(CAPACITY[t]).fill(null)]))
-);
+const lot = Array.from({ length: FLOORS }, () => ({}));
 
 const { insertTicket, closeTicket, getActiveTickets, getCapacityRows, saveCapacity, getCategoryRows, insertCategory, deleteCategoryRows } = require('./db');
 const { RATES, cleanRate, addRate, dropRate, computeFee } = require('./rates');
@@ -175,10 +167,9 @@ function addCategory({ label, first, next, slots }) {
   return { type, label, prefix };
 }
 
-// 7. Delete Category (admin): only a custom category with no parked vehicles.
+// 7. Delete Category (admin): any category with no parked vehicles.
 function removeCategory(type) {
   if (!CATEGORIES[type]) throw err('Category not found.', 404);
-  if (BUILT_IN.includes(type)) throw err('Built-in categories cannot be deleted.', 400);
   const parked = lot.reduce((n, f) => n + f[type].filter((v) => v !== null).length, 0);
   if (parked > 0) throw err(`${parked} vehicle(s) still parked in ${CATEGORIES[type].label}. Release them first.`, 409);
   deleteCategoryRows(type); // SQLite first
@@ -191,7 +182,7 @@ function removeCategory(type) {
 }
 
 function getCategories() {
-  return TYPES.map((type) => ({ type, ...CATEGORIES[type], builtin: BUILT_IN.includes(type) }));
+  return TYPES.map((type) => ({ type, ...CATEGORIES[type] }));
 }
 
 // ---- Startup + map ----
@@ -224,7 +215,6 @@ function getMap() {
 module.exports = {
   FLOORS,
   TYPES,
-  CAPACITY,
   lot,
   err,
   ordinal,

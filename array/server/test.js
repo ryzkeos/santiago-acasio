@@ -2,6 +2,7 @@
 // Spec: specs/M3-array-engine.md (checkpoint)
 // Tip: delete parking.db first so the lot starts empty.
 const lot = require('./parkingLot');
+lot.loadFromDb();
 
 function expect(label, fn, status) {
   try {
@@ -81,7 +82,8 @@ expect('remove 1 slot from 1F Electric', () => lot.removeSlots(1, 'ELECTRIC', 1)
 expect('remove occupied slot → 409',     () => lot.removeSlots(2, 'TRUCK', 1), 409);
 expect('remove all slots → 400',         () => lot.removeSlots(1, 'CAR', 99), 400);
 expect('delete Truck with a truck parked → 409', () => lot.removeCategory('TRUCK'), 409);
-expect('delete built-in Car → 400',      () => lot.removeCategory('CAR'), 400);
+expect('delete unknown category → 404',  () => lot.removeCategory('NOPE'), 404);
 expect('release the truck',              () => lot.releaseSlot('T-0010', 1));
 expect('delete Truck',                   () => lot.removeCategory('TRUCK'));
 expect('Truck is gone → 400',            () => lot.viewAvailability(1, 'TRUCK'), 400);
+expect('delete Car (built-in)',           () => lot.removeCategory('CAR'));

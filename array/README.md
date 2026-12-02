@@ -28,7 +28,7 @@ Optional: copy `server/.env.example` to `server/.env` to set `PORT`, `JWT_SECRET
 ## Usage
 
 - Dashboard: Vehicle Entry, Vehicle Exit, and the floor map. Open slot opens the entry dialog, taken slot opens the exit dialog.
-- Pricing & Slots (admin): save prices, add or remove slots (1 to 24 per section, removed slots must be empty), add a vehicle category (name, prices, slots per floor). Custom categories have a delete button in the Pricing rows (blocked while vehicles are parked in them).
+- Pricing & Slots (admin): save prices, add or remove slots (1 to 24 per section, removed slots must be empty), add a vehicle category (name, prices, slots per floor). Every category has a delete button in the Pricing rows (blocked while vehicles are parked in it).
 - Staff Accounts (admin): add, edit, reset password, deactivate, delete.
 - Floor Map (admin): live read-only view.
 - Engine test: `cd server && node test.js` (delete `parking.db*` first).
@@ -39,7 +39,7 @@ Built for a data structures and algorithms course.
 
 ## Version History
 
-- v0.3.1: delete custom vehicle categories
+- v0.3.1: delete any vehicle category, including the starting three
 - v0.3: toast messages, remove slots, vehicle categories, one-line latest ticket table
 - v0.2: admin can park and release, per-type pricing (first hour, next hours), add slots, entry dialog, title case labels
 - v0.1: staff dashboard, admin staff accounts, floor map, receipts

@@ -14,7 +14,7 @@ export default function AdminSetup() {
   const user = getUser();
   const [rates, setRates] = useState(null); // { CAR: { first: '40', next: '40' }, ... } as input text
   const [map, setMap] = useState(null);
-  const [slots, setSlots] = useState({ floor: '1', type: 'CAR', count: '1' });
+  const [slots, setSlots] = useState({ floor: '1', type: '', count: '1' });
   const [category, setCategory] = useState(EMPTY_CATEGORY);
   const [toast, say] = useToast();
 
@@ -53,7 +53,7 @@ export default function AdminSetup() {
   const changeSlots = (kind) => (e) => {
     e.preventDefault();
     const add = kind === 'add';
-    run(add ? '/admin/slots' : '/admin/slots/remove', 'POST', slots, (r) => `${add ? 'Added' : 'Removed'}. ${ordinal(r.floor)} Floor ${r.type} now has ${r.total} slots.`);
+    run(add ? '/admin/slots' : '/admin/slots/remove', 'POST', { ...slots, type }, (r) => `${add ? 'Added' : 'Removed'}. ${ordinal(r.floor)} Floor ${r.type} now has ${r.total} slots.`);
   };
 
   const addCategory = (e) => {
@@ -63,10 +63,12 @@ export default function AdminSetup() {
 
   const deleteCategory = (s) => {
     if (!window.confirm(`Delete ${s.label}? Its slots and price are removed.`)) return;
-    run(`/admin/categories/${s.type}`, 'DELETE', undefined, (r) => `${r.label} deleted.`, () => setSlots((x) => (x.type === s.type ? { ...x, type: 'CAR' } : x)));
+    run(`/admin/categories/${s.type}`, 'DELETE', undefined, (r) => `${r.label} deleted.`, () => setSlots((x) => ({ ...x, type: '' })));
   };
 
-  const current = map?.[Number(slots.floor) - 1]?.[slots.type]?.length;
+  // the chosen type, or the first category when none is chosen (or the chosen one was deleted)
+  const type = SECTIONS.some((s) => s.type === slots.type) ? slots.type : SECTIONS[0]?.type ?? '';
+  const current = map?.[Number(slots.floor) - 1]?.[type]?.length;
   const setCat = (key) => (e) => setCategory({ ...category, [key]: e.target.value });
 
   return (
@@ -89,13 +91,9 @@ export default function AdminSetup() {
                   <span className="truncate font-semibold">{s.label}</span>
                   <input className={field} type="number" min="0" step="0.01" aria-label={`${s.label} First Hour`} value={rates[s.type].first} onChange={setRate(s.type, 'first')} />
                   <input className={field} type="number" min="0" step="0.01" aria-label={`${s.label} Next Hours`} value={rates[s.type].next} onChange={setRate(s.type, 'next')} />
-                  {s.builtin ? (
-                    <span />
-                  ) : (
-                    <button type="button" title={`Delete ${s.label}`} aria-label={`Delete ${s.label}`} onClick={() => deleteCategory(s)} className="flex size-10 items-center justify-center rounded-lg text-ink-3 hover:bg-tint hover:text-danger">
-                      <TrashIcon className="size-5" />
-                    </button>
-                  )}
+                  <button type="button" title={`Delete ${s.label}`} aria-label={`Delete ${s.label}`} onClick={() => deleteCategory(s)} className="flex size-10 items-center justify-center rounded-lg text-ink-3 hover:bg-tint hover:text-danger">
+                    <TrashIcon className="size-5" />
+                  </button>
                 </div>
               ))}
               <Button type="submit" className="mt-1 w-full">Save Prices</Button>
@@ -113,7 +111,7 @@ export default function AdminSetup() {
                 </select>
               </Field>
               <Field label="Vehicle Type">
-                <select className={field} value={slots.type} onChange={(e) => setSlots({ ...slots, type: e.target.value })}>
+                <select className={field} value={type} onChange={(e) => setSlots({ ...slots, type: e.target.value })}>
                   {SECTIONS.map((s) => <option key={s.type} value={s.type}>{s.label}</option>)}
                 </select>
               </Field>

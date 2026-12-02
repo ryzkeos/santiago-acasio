@@ -1,12 +1,8 @@
 // Parking rates (pesos) and the fee rule. The admin changes them from the Pricing page; they live in SQLite.
 const { getRateRows, saveRate } = require('./db');
 
-// first = the first hour, next = every hour after it. These are only the starting values.
-const RATES = {
-  MOTORCYCLE: { first: 20, next: 20 },
-  ELECTRIC: { first: 30, next: 30 },
-  CAR: { first: 40, next: 40 },
-};
+// type -> { first, next }. first = the first hour, next = every hour after it. Loaded from SQLite.
+const RATES = {};
 for (const row of getRateRows()) RATES[row.vehicle_type] = { first: row.first_hour, next: row.next_hour };
 
 function bad(message) {
