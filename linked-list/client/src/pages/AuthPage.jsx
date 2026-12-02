@@ -5,7 +5,6 @@ import Brand from '../components/Brand';
 import Cover from '../components/Cover';
 import { MoonIcon, SunIcon } from '../components/icons';
 
-const DEMO = { username: 'demo', password: 'demo1234' };
 const PREVIEW = [
   // the demo songs' own covers (client/public/covers): the sign-in page cannot read /uploads
   { title: 'Slow Lanes', band: 'Glass Harbor', cover: '/covers/seed-3.jpg' },
@@ -172,22 +171,6 @@ export default function AuthPage() {
           </button>
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-muted">
-          <span className="h-px flex-1 bg-border" />
-          or
-          <span className="h-px flex-1 bg-border" />
-        </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => attempt(login, DEMO.username, DEMO.password)}
-          className="h-11 w-full rounded-ctl border border-border bg-raised text-sm font-medium text-text hover:bg-active"
-        >
-          Try the demo account
-        </button>
-        <p className="mt-2 text-center text-xs text-muted">
-          Opens “Late Night Drive”, six songs. Needs <code className="text-soft">npm run seed</code>.
-        </p>
       </div>
       </div>
     </main>
