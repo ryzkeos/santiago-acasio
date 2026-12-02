@@ -3,221 +3,106 @@ import Header from './components/Header.jsx';
 import BuyerPanel from './components/BuyerPanel.jsx';
 import SellerPanel from './components/SellerPanel.jsx';
 import ResultsTable from './components/ResultsTable.jsx';
-import RoutesPanel from './components/RoutesPanel.jsx';
 import MapPanel from './components/MapPanel.jsx';
 import StatusBar from './components/StatusBar.jsx';
 import AuthPage from './components/AuthPage.jsx';
 import * as api from './services/api.js';
-import { buildCatalog } from './services/catalog.js';
+import { loadNet, routesFrom } from './services/roads.js';
 
-const EMPTY_BUYER = { lookingFor1: '', lookingFor2: '' };
-const EMPTY_SELLER = { address: '', businessName: '', listings: [{ title: '', price: '' }] };
-const MAX_LISTINGS = 5;
-const MIN_PIN_GAP_UNITS = 30;
-
-const MSG = {
-  required: 'Please fill in all required fields.',
-  title: 'Please enter a comic title.',
-  pin: 'Please pin your location first.',
-  price: 'Please enter a valid price.',
-  duplicateTitle: 'Each comic can only be listed once.',
-  selectSeller: 'Please select a seller first.',
-  overlap: 'Location overlaps an existing location.',
+const load = (k, d) => {
+  try {
+    return JSON.parse(localStorage.getItem(k)) ?? d;
+  } catch {
+    return d;
+  }
+};
+const store = (k, v) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    // storage unavailable
+  }
 };
 
-const normalize = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase();
-
-// Name and contact come from the account. Order as the server: Looking For 1 -> pin.
-function validateBuyerForm(buyer, pin) {
-  if (!buyer.lookingFor1.trim()) return MSG.title;
-  if (!pin) return MSG.pin;
-  return null;
-}
-
-// The business name is only asked for when the account has none.
-function validateSellerForm(seller, pin, user) {
-  const { address, businessName, listings } = seller;
-  if (!address.trim() || (!user.businessName && !businessName.trim())) return MSG.required;
-  if (listings.some((l) => !l.title.trim())) return MSG.required;
-  for (const l of listings) {
-    const price = l.price.trim() === '' ? NaN : Number(l.price);
-    if (!Number.isFinite(price) || price <= 0 || price > 100000) return MSG.price;
-  }
-  if (new Set(listings.map((l) => normalize(l.title))).size !== listings.length) return MSG.duplicateTitle;
-  if (!pin) return MSG.pin;
-  return null;
-}
-
-function Dashboard({ user, onUserChange, onSignOut }) {
-  const [graph, setGraph] = useState(null);
-  const [sellers, setSellers] = useState([]);
-  const [shopId, setShopId] = useState(null);
-  const [buyer, setBuyer] = useState(EMPTY_BUYER);
-  const [buyerPin, setBuyerPin] = useState(null);
-  const [buyerId, setBuyerId] = useState(null);
-  const [seller, setSeller] = useState(EMPTY_SELLER);
-  const [sellerPin, setSellerPin] = useState(null);
+function Dashboard({ user, onSignOut }) {
+  const [net, setNet] = useState(null);
+  const [extra, setExtra] = useState(() => load('shops_extra', []));
+  const [saved, setSaved] = useState(() => load(`navs_${user.id}`, []));
+  const [buyer, setBuyer] = useState(null);
+  const [filter, setFilter] = useState('');
+  const [shopName, setShopName] = useState('');
+  const [shopPin, setShopPin] = useState(null);
   const [mode, setMode] = useState('buyer');
   const [pinMode, setPinMode] = useState(null);
-  const [search, setSearch] = useState(null);
-  const [selectedSellerId, setSelectedSellerId] = useState(null);
-  const [routeIndex, setRouteIndex] = useState(0);
+  const [selectedId, setSelectedId] = useState(null);
   const [panelsOpen, setPanelsOpen] = useState(true);
   const [status, setStatus] = useState({ tone: 'info', text: 'Ready.' });
-  const [busy, setBusy] = useState(false);
 
   const say = (tone, text) => setStatus({ tone, text });
+  const admin = user.role === 'admin';
 
   useEffect(() => {
-    api.getGraph().then(setGraph).catch((err) => say('error', err.message));
-    // The comic list is only a convenience (suggestions, shop details), so a failure here stays quiet.
-    api.getSellers().then(setSellers).catch(() => {});
+    loadNet().then(setNet).catch(() => say('error', 'Could not load roads.'));
   }, []);
 
-  const catalog = useMemo(() => buildCatalog(sellers), [sellers]);
+  const shops = useMemo(() => (net ? [...net.shops, ...extra] : []), [net, extra]);
+  const routed = useMemo(
+    () => (buyer && net ? routesFrom(net, buyer, shops).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity)) : shops),
+    [net, shops, buyer],
+  );
+  const rows = routed.filter((r) => r.name.toLowerCase().includes(filter.trim().toLowerCase()));
+  const selected = rows.find((r) => r.id === selectedId && r.line) ?? rows.find((r) => r.line) ?? null;
 
-  // After a search the nearest row is selected automatically.
-  useEffect(() => {
-    setSelectedSellerId(search?.nearest?.sellerId ?? null);
-  }, [search]);
-
-  // Picking another seller (or searching again) goes back to its recommended route.
-  useEffect(() => {
-    setRouteIndex(0);
-  }, [selectedSellerId, search]);
-
-  const selectedRow = search?.results.find((r) => r.sellerId === selectedSellerId) ?? null;
-  const routes = selectedRow?.routes ?? [];
-  const activeRoute = routes[routeIndex] ?? routes[0] ?? null;
-
-  const displayedGraph = search?.graph ?? graph;
-  const nextLabel = `S${Math.max(0, ...(graph?.vertices ?? []).map((v) => v.sellerId ?? 0)) + 1}`;
-
-  function buyerChanged() {
-    setBuyerId(null);
-    setSearch(null);
-  }
-
-  function updateBuyer(field, value) {
-    setBuyer((b) => ({ ...b, [field]: value }));
-    buyerChanged();
-  }
-
-  function updateSeller(field, value) {
-    setSeller((s) => ({ ...s, [field]: value }));
-  }
-
-  function updateListing(i, field, value) {
-    setSeller((s) => ({ ...s, listings: s.listings.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)) }));
-  }
-
-  function addListing() {
-    setSeller((s) => (s.listings.length < MAX_LISTINGS ? { ...s, listings: [...s.listings, { title: '', price: '' }] } : s));
-  }
-
-  function removeListing(i) {
-    setSeller((s) => ({ ...s, listings: s.listings.filter((_, idx) => idx !== i) }));
-  }
-
-  // Switching forms cancels an active pin so a map click can't pin for the hidden form.
   function changeMode(next) {
     setMode(next);
     setPinMode(null);
   }
 
-  function startPinning(who) {
+  function startPin(who) {
     setPinMode(who);
-    say('info', 'Click the map to pin your location.');
+    say('info', 'Click the map.');
   }
 
-  async function saveBuyer() {
-    const msg = validateBuyerForm(buyer, buyerPin);
-    if (msg) return say('error', msg);
-    setBusy(true);
-    try {
-      const res = await api.createBuyer({ ...buyer, ...buyerPin });
-      setBuyerId(res.buyer.id);
-      say('success', 'Buyer details saved.');
-    } catch (err) {
-      say('error', err.message);
-    } finally {
-      setBusy(false);
-    }
+  function locate() {
+    if (!navigator.geolocation) return say('error', 'Location is not available.');
+    say('info', 'Locating…');
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setBuyer({ lat: p.coords.latitude, lon: p.coords.longitude });
+        setSelectedId(null);
+        say('success', 'Location found.');
+      },
+      () => say('error', 'Location was denied.'),
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
   }
 
-  async function saveSeller() {
-    const msg = validateSellerForm(seller, sellerPin, user);
-    if (msg) return say('error', msg);
-    setBusy(true);
-    try {
-      await api.createSeller({
-        ...seller,
-        ...sellerPin,
-        listings: seller.listings.map((l) => ({ title: l.title, price: Number(l.price) })),
-      });
-      setSeller(EMPTY_SELLER);
-      setSellerPin(null);
-      setPinMode(null);
-      setSearch(null);
-      say('success', 'Seller details saved.');
-      setGraph(await api.getGraph());
-      setSellers(await api.getSellers());
-      onUserChange(await api.me());
-    } catch (err) {
-      say('error', err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function handlePin(x, y) {
-    const sellers = (displayedGraph?.vertices ?? []).filter((v) => v.kind === 'seller');
-    if (sellers.some((v) => Math.hypot(v.x - x, v.y - y) < MIN_PIN_GAP_UNITS)) {
-      return say('error', MSG.overlap);
-    }
+  function handlePin(lat, lon) {
     if (pinMode === 'buyer') {
-      setBuyerPin({ x, y });
-      buyerChanged();
-    } else if (pinMode === 'seller') {
-      setSellerPin({ x, y });
-    }
+      setBuyer({ lat, lon });
+      setSelectedId(null);
+    } else setShopPin({ lat, lon });
     setPinMode(null);
-    say('success', 'Location pinned.');
+    say('success', 'Location set.');
   }
 
-  async function findSellers() {
-    const msg = validateBuyerForm(buyer, buyerPin);
-    if (msg) return say('error', msg);
-    setBusy(true);
-    try {
-      const res = await api.search({ ...buyer, ...buyerPin });
-      setSearch(res);
-      say(res.status === 'OK' ? 'success' : 'error', res.message);
-    } catch (err) {
-      say('error', err.message);
-    } finally {
-      setBusy(false);
-    }
+  function saveShop() {
+    if (!admin) return;
+    if (!shopName.trim() || !shopPin) return say('error', 'Enter a name and set a location.');
+    const next = [...extra, { id: `X${Date.now()}`, name: shopName.trim(), ...shopPin }];
+    setExtra(next);
+    store('shops_extra', next);
+    setShopName('');
+    setShopPin(null);
+    say('success', 'Shop saved.');
   }
 
-  async function saveResult() {
-    if (selectedSellerId === null || !search?.results.some((r) => r.sellerId === selectedSellerId)) {
-      return say('error', MSG.selectSeller);
-    }
-    setBusy(true);
-    try {
-      let id = buyerId;
-      if (id === null) {
-        id = (await api.createBuyer({ ...buyer, ...buyerPin })).buyer.id;
-        setBuyerId(id);
-      }
-      await api.saveResult({ buyerId: id, sellerId: selectedSellerId, path: activeRoute?.path });
-      say('success', 'Result saved.');
-    } catch (err) {
-      say('error', err.message);
-    } finally {
-      setBusy(false);
-    }
+  function saveNav() {
+    if (!selected?.km) return say('error', 'Select a shop first.');
+    const next = [{ id: selected.id, name: selected.name, km: selected.km }, ...saved.filter((s) => s.id !== selected.id)];
+    setSaved(next);
+    store(`navs_${user.id}`, next);
+    say('success', 'Navigation saved.');
   }
 
   return (
@@ -226,59 +111,31 @@ function Dashboard({ user, onUserChange, onSignOut }) {
 
       <div className="layout">
         <aside className="aside">
-          {mode === 'buyer' ? (
-          <BuyerPanel
-            buyer={buyer}
-            onChange={updateBuyer}
-            buyerPin={buyerPin}
-            pinMode={pinMode}
-            onPin={startPinning}
-            buyerId={buyerId}
-            onSave={saveBuyer}
-            onFind={findSellers}
-            busy={busy}
-            catalog={catalog}
-          />
+          {mode === 'seller' && admin ? (
+            <SellerPanel name={shopName} onName={setShopName} pin={shopPin} pinning={pinMode === 'shop'} onPin={() => startPin('shop')} onSave={saveShop} />
           ) : (
-          <SellerPanel
-            user={user}
-            seller={seller}
-            onChange={updateSeller}
-            onListingChange={updateListing}
-            onAddListing={addListing}
-            onRemoveListing={removeListing}
-            sellerPin={sellerPin}
-            pinMode={pinMode}
-            onPin={startPinning}
-            nextLabel={nextLabel}
-            onSave={saveSeller}
-            busy={busy}
-          />
+            <BuyerPanel filter={filter} onFilter={setFilter} pinning={pinMode === 'buyer'} onPin={() => startPin('buyer')} onLocate={locate} saved={saved} onPick={setSelectedId} />
           )}
         </aside>
 
         <main className="main-wrap">
-          {/* The map fills the whole stage; the legend, Results and Available Routes float on top of it. */}
           <section className="stage" aria-label="Map">
             <MapPanel
-              graph={displayedGraph}
-              search={search}
-              activePath={activeRoute?.path ?? null}
-              buyerPin={buyerPin}
-              sellerPin={sellerPin}
+              shops={rows}
+              buyer={buyer}
+              shopPin={shopPin}
+              line={selected?.line ?? null}
+              selectedId={selected?.id ?? null}
               pinMode={pinMode}
               onPin={handlePin}
-              sellers={sellers}
-              shopId={shopId}
-              onShop={setShopId}
+              onSelect={setSelectedId}
             />
 
             <ul className="legend map-legend">
               <li><span className="legend-dot legend-dot--buyer" />You</li>
-              <li><span className="legend-dot legend-dot--match" />Has Your Comic</li>
-              <li><span className="legend-dot legend-dot--seller" />Other Shop</li>
-              <li className="legend-optional"><span className="legend-line legend-line--route" />Route (km)</li>
-              <li><span className="legend-line" />Selected Route</li>
+              <li><span className="legend-dot legend-dot--match" />Selected</li>
+              <li><span className="legend-dot legend-dot--seller" />Shop</li>
+              <li><span className="legend-line" />Route</li>
             </ul>
 
             <div className="floating">
@@ -286,37 +143,28 @@ function Dashboard({ user, onUserChange, onSignOut }) {
                 {panelsOpen ? 'Hide Panels' : 'Show Panels'}
               </button>
               {panelsOpen && (
-                <>
-                  <div className="results">
-                    <ResultsTable
-                      search={search}
-                      selectedSellerId={selectedSellerId}
-                      onSelect={setSelectedSellerId}
-                      onSave={saveResult}
-                      busy={busy}
-                    />
-                  </div>
-                  <div className="routes">
-                    <RoutesPanel seller={selectedRow} routes={routes} selectedIndex={routeIndex} onSelect={setRouteIndex} />
-                  </div>
-                </>
+                <div className="results">
+                  <ResultsTable rows={rows} located={!!buyer} selectedId={selected?.id ?? null} onSelect={setSelectedId} onSave={saveNav} canSave={!!selected?.km} />
+                </div>
               )}
             </div>
           </section>
         </main>
       </div>
 
-      <StatusBar status={status} graph={displayedGraph} />
+      <StatusBar status={status} graph={net && { vertices: net.n, edges: net.e }} />
     </div>
   );
 }
+
+const withRole = (u) => u && { ...u, role: load(`role_${u.id}`, 'user') };
 
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined = checking, null = signed out
 
   useEffect(() => {
     api.setUnauthenticatedHandler(() => setUser(null));
-    api.me().then(setUser).catch(() => setUser(null));
+    api.me().then((u) => setUser(withRole(u))).catch(() => setUser(null));
   }, []);
 
   async function signOut() {
@@ -329,7 +177,7 @@ export default function App() {
   }
 
   if (user === undefined) return <div className="auth" aria-busy="true" />;
-  if (user === null) return <AuthPage onAuthed={setUser} />;
+  if (user === null) return <AuthPage onAuthed={(u) => setUser(withRole(u))} />;
   // Keyed by account so signing out or switching accounts starts from clean state.
-  return <Dashboard key={user.id} user={user} onUserChange={setUser} onSignOut={signOut} />;
+  return <Dashboard key={user.id} user={user} onSignOut={signOut} />;
 }

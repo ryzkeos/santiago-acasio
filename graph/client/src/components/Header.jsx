@@ -1,6 +1,6 @@
 const MODES = [
-  { id: 'buyer', label: 'Find A Comic' },
-  { id: 'seller', label: 'List My Store' },
+  { id: 'buyer', label: 'Find A Shop' },
+  { id: 'seller', label: 'Add Shop', admin: true },
 ];
 
 export function LogoMark() {
@@ -24,7 +24,7 @@ export default function Header({ mode, onModeChange, user, onSignOut }) {
         <h1 className="app-title">Comic Book Finder</h1>
       </div>
       <nav className="mode-switch" aria-label="Mode">
-        {MODES.map((m) => (
+        {MODES.filter((m) => !m.admin || user.role === 'admin').map((m) => (
           <button
             key={m.id}
             type="button"
@@ -36,7 +36,7 @@ export default function Header({ mode, onModeChange, user, onSignOut }) {
           </button>
         ))}
       </nav>
-      <span className="app-badge">Prototype · Distances Are Graph Weights</span>
+      <span className="app-badge">{user.role === 'admin' ? 'Admin' : 'User'}</span>
       <div className="account">
         <span className="account-name">{user.name}</span>
         <button type="button" className="btn btn--secondary btn--inline" onClick={onSignOut}>Sign Out</button>

@@ -10,6 +10,7 @@ export default function AuthPage({ onAuthed }) {
   const [tab, setTab] = useState('login');
   const [login, setLogin] = useState({ username: '', password: '' });
   const [signup, setSignup] = useState(EMPTY_SIGNUP);
+  const [role, setRole] = useState('user');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -24,6 +25,13 @@ export default function AuthPage({ onAuthed }) {
     setBusy(true);
     try {
       const user = tab === 'login' ? await api.login(login) : await api.signup(signup);
+      if (tab === 'signup') {
+        try {
+          localStorage.setItem(`role_${user.id}`, JSON.stringify(role));
+        } catch {
+          // storage unavailable
+        }
+      }
       onAuthed(user);
     } catch (err) {
       setError(err.message);
@@ -64,6 +72,13 @@ export default function AuthPage({ onAuthed }) {
                 <Field id="signup-contact" label="Contact No." maxLength={20} inputMode="tel" autoComplete="tel" value={signup.contact} onChange={up('contact')} />
                 <Field id="signup-business" label="Business Name" optional value={signup.businessName} onChange={up('businessName')} />
               </div>
+              <nav className="mode-switch" aria-label="Role">
+                {['user', 'admin'].map((r) => (
+                  <button key={r} type="button" className={`mode-btn${role === r ? ' mode-btn--active' : ''}`} aria-pressed={role === r} onClick={() => setRole(r)}>
+                    {r === 'admin' ? 'Admin' : 'User'}
+                  </button>
+                ))}
+              </nav>
               <h2 className="auth-heading">Sign-In</h2>
               <Field id="signup-username" label="Username" autoComplete="username" maxLength={30} value={signup.username} onChange={up('username')} />
               <Field id="signup-password" label="Password (8+ Characters)" type="password" autoComplete="new-password" maxLength={72} value={signup.password} onChange={up('password')} />
