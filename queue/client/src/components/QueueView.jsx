@@ -11,6 +11,7 @@ const arrow = (
 export default function QueueView({ title, queue, actionLabel, onAction, canAct, timeField }) {
   const { size, isEmpty, front, items } = queue;
   const last = items.length - 1;
+  const itemTotal = items.reduce((total, order) => total + (order.itemCount || 0), 0);
 
   return (
     <section className="queue-section" aria-label={title}>
@@ -22,70 +23,64 @@ export default function QueueView({ title, queue, actionLabel, onAction, canAct,
       </div>
 
       <div className="stat-grid">
-        <div className="card">
-          <div className="label">size()</div>
-          <div className="stat-value">{size}</div>
+        <div className="card stat-card">
+          <span className="stat-label">Orders in Queue</span>
+          <span className="stat-value">{size}</span>
         </div>
-        <div className="card">
-          <div className="label">peek()</div>
-          <div className="stat-value stat-small">{front ? `${front.orderNo} · ${front.customerName}` : 'null'}</div>
+        <div className="card stat-card">
+          <span className="stat-label">Items in Queue</span>
+          <span className="stat-value">{itemTotal}</span>
         </div>
-        <div className="card">
-          <div className="label">isEmpty()</div>
-          <div className="stat-value">{String(isEmpty)}</div>
+        <div className="card stat-card">
+          <span className="stat-label">Next Order</span>
+          <span className="stat-value stat-value-id">{front ? front.orderNo : '—'}</span>
+          {front && <span className="stat-meta">{front.customerName}</span>}
         </div>
       </div>
 
-      <div className="card">
-        {isEmpty ? (
-          <p className="muted">Queue is empty — head = tail = null</p>
-        ) : (
-          <div className="queue-strip">
-            {items.map((order, i) => (
-              <div className="queue-cell" key={order.id}>
-                <div className="queue-tag">
-                  {i === 0 && 'FRONT (head)'}
-                  {i === last && (i === 0 ? ' · REAR (tail)' : 'REAR (tail)')}
-                </div>
-                <div className="queue-row">
-                  <div className={`queue-node${i === 0 ? ' queue-node-front' : ''}`}>
-                    <strong>{order.orderNo}</strong>
-                    <span>{order.customerName}</span>
-                    <span className="muted">{formatMoney(order.totalCents)}</span>
+      {isEmpty ? (
+        <div className="queue-empty">No Queue Yet</div>
+      ) : (
+        <>
+          <div className="card">
+            <div className="queue-strip">
+              {items.map((order, i) => (
+                <div className="queue-cell" key={order.id}>
+                  <div className="queue-tag">{i === 0 && 'FRONT (head)'}</div>
+                  <div className="queue-row">
+                    <div className={`queue-node${i === 0 ? ' queue-node-front' : ''}`}>
+                      <strong>{order.orderNo}</strong>
+                      <span>{order.customerName}</span>
+                      <span className="muted">{formatMoney(order.totalCents)}</span>
+                    </div>
+                    {i < last && arrow}
                   </div>
-                  {i < last && arrow}
                 </div>
-              </div>
-            ))}
-            <div className="queue-cell">
-              <div className="queue-tag" />
-              <div className="queue-row queue-null muted">{arrow}null</div>
+              ))}
             </div>
           </div>
-        )}
-        <p className="muted queue-caption">Linked-list queue · enqueue / dequeue / peek O(1) · traversal O(n)</p>
-      </div>
 
-      <table className="table">
-        <thead>
-          <tr><th>Pos</th><th>Order</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Time</th><th /></tr>
-        </thead>
-        <tbody>
-          {items.map((o, i) => (
-            <tr key={o.id}>
-              <td>{i + 1}</td>
-              <td>{o.orderNo}</td>
-              <td>{o.customerName}</td>
-              <td>{o.customerPhone}</td>
-              <td>{o.itemCount}</td>
-              <td>{formatMoney(o.totalCents)}</td>
-              <td>{(o[timeField] || '').slice(0, 19)}</td>
-              <td><span className={`pill ${i === 0 ? 'pill-accent' : ''}`}>{i === 0 ? 'Next up' : 'Waiting'}</span></td>
-            </tr>
-          ))}
-          {isEmpty && <tr><td colSpan="8" className="muted">Nothing here.</td></tr>}
-        </tbody>
-      </table>
+          <table className="table">
+            <thead>
+              <tr><th>Pos</th><th>Order</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Time</th><th /></tr>
+            </thead>
+            <tbody>
+              {items.map((o, i) => (
+                <tr key={o.id}>
+                  <td>{i + 1}</td>
+                  <td>{o.orderNo}</td>
+                  <td>{o.customerName}</td>
+                  <td>{o.customerPhone}</td>
+                  <td>{o.itemCount}</td>
+                  <td>{formatMoney(o.totalCents)}</td>
+                  <td>{o[timeField] ? o[timeField].slice(0, 19) : '—'}</td>
+                  <td><span className={`pill ${i === 0 ? 'pill-accent' : ''}`}>{i === 0 ? 'Next up' : 'Waiting'}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
     </section>
   );
 }

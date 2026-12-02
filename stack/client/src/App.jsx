@@ -11,6 +11,11 @@ import Genres from './pages/user/Genres.jsx';
 import Publishers from './pages/user/Publishers.jsx';
 import PublisherDetails from './pages/user/PublisherDetails.jsx';
 import Decades from './pages/user/Decades.jsx';
+import FlowInfo from './pages/user/FlowInfo.jsx';
+import FlowSynopsis from './pages/user/FlowSynopsis.jsx';
+import FlowCharacters from './pages/user/FlowCharacters.jsx';
+import FlowSummary from './pages/user/FlowSummary.jsx';
+import Breadcrumbs from './components/Breadcrumbs.jsx';
 import Authors from './pages/user/Authors.jsx';
 import AuthorDetails from './pages/user/AuthorDetails.jsx';
 import Timeline from './pages/user/Timeline.jsx';
@@ -66,26 +71,6 @@ function UserHeader() {
         <Logo />
       </Link>
       <SearchBox />
-      <nav className="hidden flex-wrap items-center gap-1 lg:flex">
-        {[
-          ['/stack', 'Stack'],
-          ['/genres', 'Genres'],
-          ['/publishers', 'Publishers'],
-          ['/authors', 'Authors'],
-          ['/decades', 'Decades'],
-          ['/timeline', 'Timeline'],
-        ].map(([to, label]) => (
-          <Link
-            key={to}
-            to={to}
-            className={`flex h-11 items-center rounded-[10px] px-3 text-sm font-bold ${
-              pathname === to ? 'bg-surface text-accent' : 'text-muted hover:bg-surface hover:text-text'
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
       <ThemeToggle />
       <Link
         to="/pile"
@@ -119,11 +104,16 @@ export default function App() {
     // wrapper (the catalog splits it into two scroll areas on desktop); admin pages bring their own header.
     <div className="flex h-dvh flex-col">
       {!admin && <UserHeader />}
+      {!admin && <Breadcrumbs />}
       <div className={admin ? 'flex min-h-0 flex-1 flex-col' : 'min-h-0 flex-1 overflow-y-auto'}>
         <Routes>
           <Route path="/" element={<Catalog />} />
-          <Route path="/comics/:id" element={<ComicDetails />} />
+          <Route path="/comics/:id" element={<FlowInfo />} />
           <Route path="/comics/:id/story" element={<ComicStory />} />
+          <Route path="/comics/:id/synopsis" element={<FlowSynopsis />} />
+          <Route path="/comics/:id/characters" element={<FlowCharacters />} />
+          <Route path="/comics/:id/summary" element={<FlowSummary />} />
+          <Route path="/details/:id" element={<ComicDetails />} />
           <Route path="/genres" element={<Genres />} />
           <Route path="/publishers" element={<Publishers />} />
           <Route path="/publishers/:name" element={<PublisherDetails />} />
