@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import Cover from '../../components/Cover.jsx';
-import { useFlow, FlowPage } from '../../components/ComicFlow.jsx';
+import { useFlow, FlowPage, paragraphs, readMinutes } from '../../components/ComicFlow.jsx';
 import { useStacks } from '../../context/StackContext.jsx';
 
 // Step 1 — Information: the comic at a glance, with the fact grid and actions.
@@ -26,7 +26,14 @@ export default function FlowInfo() {
         <Cover comic={comic} className="aspect-[2/3] w-full shrink-0 rounded-[10px] md:w-64" />
         <div className="flex-1">
           {comic?.description && (
-            <p className="max-w-prose text-[15px] leading-relaxed text-soft">{comic.description}</p>
+            <section aria-label="About This Comic">
+              <h2 className="text-xs font-bold tracking-[1px] text-muted">
+                About This Comic <span className="ml-1 opacity-70">· {readMinutes(comic.description)} Min Read</span>
+              </h2>
+              {paragraphs(comic.description).map((p, i) => (
+                <p key={i} className={`mt-3 max-w-prose leading-relaxed ${i === 0 ? 'text-[17px] font-semibold text-text' : 'text-[15px] text-soft'}`}>{p}</p>
+              ))}
+            </section>
           )}
 
           <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-1 rounded-[12px] bg-surface p-5 sm:grid-cols-2">

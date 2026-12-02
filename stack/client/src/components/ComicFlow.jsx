@@ -13,6 +13,32 @@ export const STEPS = [
   ['/summary', 'Summary'],
 ];
 
+
+// Text helpers for the description and summary pages.
+export const readMinutes = (text) => Math.max(1, Math.ceil((text?.trim().split(/\s+/).length ?? 0) / 200));
+
+// Break copy into readable paragraphs: honour blank lines, else group sentences three at a time.
+export function paragraphs(text) {
+  const blocks = (text ?? '').split(/\n\s*\n|\n/).map((b) => b.trim()).filter(Boolean);
+  if (blocks.length > 1) return blocks;
+  const sentences = (blocks[0] ?? '').match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) ?? [];
+  const out = [];
+  for (let i = 0; i < sentences.length; i += 3) out.push(sentences.slice(i, i + 3).join('').trim());
+  return out.filter(Boolean);
+}
+
+export function Chips({ items }) {
+  return (
+    <ul className="mt-5 flex flex-wrap gap-2">
+      {items.filter(([, v]) => v).map(([k, v]) => (
+        <li key={k} className="rounded-full border border-border bg-raised px-3 py-1 text-xs font-bold text-soft">
+          <span className="mr-1.5 text-muted">{k}</span>{v}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export const stepPath = (id, i) => `/comics/${id}${STEPS[i][0]}`;
 
 export function useFlow(id) {
