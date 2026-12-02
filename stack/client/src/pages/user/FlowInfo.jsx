@@ -40,7 +40,7 @@ export default function FlowInfo() {
             ))}
           </dl>
 
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
             <button
               type="button"
               onClick={() => pile.add(comic)}
