@@ -54,6 +54,7 @@ function SearchBox() {
 // User header: logo, search, theme, reading pile. Admin pages use AdminHeader instead.
 function UserHeader() {
   const { pile } = useStacks();
+  const { pathname } = useLocation();
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-[18px] sm:flex-nowrap sm:gap-5 sm:px-10">
       <Link to="/" className={`mr-auto sm:mr-0 ${brandCell}`}>
