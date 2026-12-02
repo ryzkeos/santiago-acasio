@@ -10,7 +10,7 @@ const plain = 'flex h-11 shrink-0 items-center rounded-[10px] px-3 text-sm font-
 export function AdminSidebar() {
   return (
     <aside className="border-border px-4 pt-4 sm:px-10 md:w-[250px] md:shrink-0 md:overflow-y-auto md:border-r md:py-8 md:pr-6">
-      <div className="mb-1.5 hidden text-xs font-bold tracking-[1px] text-muted md:block">MANAGE</div>
+      <div className="mb-1.5 hidden text-xs font-bold tracking-[1px] text-muted md:block">Manage</div>
       <nav className="flex gap-1 overflow-x-auto md:flex-col">
         {LINKS.map(([kind, label]) => (
           <NavLink
