@@ -12,6 +12,7 @@ const lot = Array.from({ length: FLOORS }, () => ({
 }));
 
 const { insertTicket, closeTicket, getActiveTickets } = require('./db');
+const { RATES, computeFee } = require('./rates');
 
 // ---- Helpers ----
 // Error with an HTTP status; the Express error handler turns it into { error: message }.
@@ -97,7 +98,7 @@ function issueTicket({ plateNo, model, type, floor, slot }, staffId) {
 }
 
 // 3. Release Slot: linear search over all slots for the ticket, then clear that index.
-function releaseSlot(ticketNo, staffId) {
+function releaseSlot(ticketNo, staffId, staffName = null) {
   for (let f = 0; f < lot.length; f++) {
     for (const type of TYPES) {
       const section = lot[f][type];
@@ -107,7 +108,8 @@ function releaseSlot(ticketNo, staffId) {
           const timeOut = new Date().toISOString();
           closeTicket(ticketNo, timeOut, staffId); // SQLite FIRST
           section[i] = null; // then clear the array position
-          return { ...record, timeOut };
+          // The receipt: the ticket plus time out, the fee, and who released it.
+          return { ...record, timeOut, ...computeFee(record.type, record.timeIn, timeOut), releasedBy: staffName };
         }
       }
     }
@@ -126,8 +128,15 @@ function loadFromDb() {
 }
 
 // [{ floor: 1, MOTORCYCLE: [...], ELECTRIC: [...], CAR: [...] }, ...]
+// Each parked vehicle also carries its hourly rate so the client can show the running fee.
 function getMap() {
-  return lot.map((f, i) => ({ floor: i + 1, ...f }));
+  const withRate = (v) => (v ? { ...v, rate: RATES[v.type] } : null);
+  return lot.map((f, i) => ({
+    floor: i + 1,
+    MOTORCYCLE: f.MOTORCYCLE.map(withRate),
+    ELECTRIC: f.ELECTRIC.map(withRate),
+    CAR: f.CAR.map(withRate),
+  }));
 }
 
 module.exports = {

@@ -6,6 +6,8 @@ import InPanel from '../components/InPanel.jsx';
 import OutPanel from '../components/OutPanel.jsx';
 import FloorMap from '../components/FloorMap.jsx';
 import TicketCard from '../components/TicketCard.jsx';
+import SlotDialog from '../components/SlotDialog.jsx';
+import Receipt from '../components/Receipt.jsx';
 import { StatusPill } from '../components/ui.jsx';
 
 const EMPTY_FORM = { plateNo: '', model: '', type: '', floor: '', slot: '' };
@@ -19,6 +21,8 @@ export default function StaffDashboard() {
   const [ticket, setTicket] = useState(null); // last ticket issued
   const [justIssued, setJustIssued] = useState(null); // its ticket number, for the accent ring
   const [highlight, setHighlight] = useState(null); // free slots found by View Availability
+  const [selected, setSelected] = useState(null); // occupied slot shown in the dialog
+  const [receipt, setReceipt] = useState(null); // shown after a release
   const [status, setStatus] = useState({ message: '', kind: 'success' });
 
   const say = (message, kind = 'success') => setStatus({ message, kind });
@@ -82,6 +86,7 @@ export default function StaffDashboard() {
     try {
       const record = await api('/parking/release', { method: 'POST', body: { ticketNo } });
       setJustIssued(null);
+      setReceipt(record);
       say(`Slot released: ${spaceLabel(record)} is now available.`);
       refresh();
       return true;
@@ -106,10 +111,13 @@ export default function StaffDashboard() {
           justIssued={justIssued}
           highlight={highlight}
           onPick={pick}
+          onSelect={setSelected}
         />
         <OutPanel className="col-span-12 lg:col-span-4" onRelease={release} />
         <TicketCard className="col-span-12 lg:col-span-8" ticket={ticket} />
       </main>
+      {selected && <SlotDialog vehicle={selected} onClose={() => setSelected(null)} onRelease={release} />}
+      {receipt && <Receipt receipt={receipt} onClose={() => setReceipt(null)} />}
     </div>
   );
 }
