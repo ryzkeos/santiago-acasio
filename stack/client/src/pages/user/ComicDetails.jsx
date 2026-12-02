@@ -33,7 +33,7 @@ export default function ComicDetails() {
     ['Publisher', comic.publisher, `/publishers/${encodeURIComponent(comic.publisher)}`],
     ['Genre', comic.genre, `/?genre=${comic.genre_id}`],
     ['Category', comic.category, `/?category=${comic.category_id}`],
-    ['Release year', comic.release_year],
+    ['Release Year', comic.release_year],
     ['Stack Position', `#${comic.position}`, '/stack'],
   ];
 

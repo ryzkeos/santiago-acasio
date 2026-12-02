@@ -4,9 +4,9 @@ export default function StepList({ steps, onClose }) {
   const counts = steps.reduce((n, s) => ({ ...n, [s.op]: (n[s.op] ?? 0) + 1 }), {});
 
   return (
-    <aside aria-label="Stack steps" className="rounded-[10px] bg-surface p-4 lg:sticky lg:top-6">
+    <aside aria-label="Stack Steps" className="rounded-[10px] bg-surface p-4 lg:sticky lg:top-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-extrabold">Stack steps</h2>
+        <h2 className="text-sm font-extrabold">Stack Steps</h2>
         <button type="button" onClick={onClose} className="text-xs font-bold text-muted hover:text-text">Close</button>
       </div>
       <p className="mt-1 text-xs text-muted">

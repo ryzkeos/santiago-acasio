@@ -25,7 +25,7 @@ export default function ReadingPile() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-10">
-      <h1 className="text-[34px] font-extrabold tracking-[-1px]">Reading pile</h1>
+      <h1 className="text-[34px] font-extrabold tracking-[-1px]">Reading Pile</h1>
       <p className="mt-1 text-[15px] text-muted">
         {empty ? 'Add comics from their details page.' : `${pile.size} to read. The top comic is the one you read next.`}
       </p>

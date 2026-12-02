@@ -23,6 +23,8 @@ const STEP_LABELS = {
   story: 'Story',
 };
 
+const titleCase = (t) => t.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
 export default function Breadcrumbs() {
   const { pathname } = useLocation();
   const parts = pathname.split('/').filter(Boolean);
@@ -38,12 +40,12 @@ export default function Breadcrumbs() {
     return <Trail trail={[{ label: 'All Books' }]} />; // home: single crumb, no link
   } else {
     const first = `/${parts[0]}`;
-    const base = SECTION_LABELS[first] ?? decodeURIComponent(parts[0]).replace(/^\w/, (c) => c.toUpperCase());
+    const base = SECTION_LABELS[first] ?? titleCase(decodeURIComponent(parts[0]));
     if (parts.length === 1) {
       trail.push({ label: base });
     } else {
       trail.push({ to: first, label: base });
-      trail.push({ label: decodeURIComponent(parts.slice(1).join('/')).replace(/^\w/, (c) => c.toUpperCase()) });
+      trail.push({ label: titleCase(decodeURIComponent(parts.slice(1).join('/'))) });
     }
   }
   return <Trail trail={trail} />;
@@ -63,7 +65,7 @@ function ComicTrail({ base, id, step }) {
   // The crumb for the page we're on right now.
   const current = {
     to: `/${base}/${id}${step ? `/${step}` : ''}`,
-    label: step ? (STEP_LABELS[step] ?? step) : 'Information',
+    label: step ? (STEP_LABELS[step] ?? titleCase(step)) : 'Information',
   };
 
   // Merge it into this comic's walked trail.

@@ -9,7 +9,7 @@ export default function RecentPanel() {
   if (recent.size === 0) return null;
 
   return (
-    <section aria-label="Recently viewed" className="flex flex-col gap-2">
+    <section aria-label="Recently Viewed" className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
         <span className="text-xs font-bold tracking-[1px] text-muted">Recently Viewed</span>
         <button type="button" onClick={recent.clear} className="text-xs font-bold text-danger">
