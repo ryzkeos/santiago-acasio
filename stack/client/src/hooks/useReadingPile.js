@@ -1,3 +1,4 @@
+import { removeById } from '../services/stackOps.js';
 import { useStack } from './useStack.js';
 
 // readingStack: top = next comic to read. Holds { id, title, author, cover_image }.
@@ -15,9 +16,12 @@ export function useReadingPile() {
   // Pop the top comic and return it (null when the pile is empty).
   const readNext = () => update((s) => (s.isEmpty() ? null : s.pop()));
 
+  // Take one comic out of the pile by id, wherever it sits.
+  const remove = (id) => update((s) => removeById(s, id));
+
   const peek = () => (stack.isEmpty() ? null : stack.peek());
 
   const clear = () => update((s) => { while (!s.isEmpty()) s.pop(); });
 
-  return { items, size: stack.size(), has, add, readNext, peek, clear };
+  return { items, size: stack.size(), has, add, readNext, remove, peek, clear };
 }

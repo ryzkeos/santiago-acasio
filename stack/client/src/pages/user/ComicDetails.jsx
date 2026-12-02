@@ -9,7 +9,7 @@ export default function ComicDetails() {
   const { id } = useParams();
   const [comic, setComic] = useState(null);
   const [error, setError] = useState('');
-  const { recent, pile } = useStacks();
+  const { recent, pile, finished } = useStacks();
 
   useEffect(() => {
     let current = true;
@@ -34,6 +34,7 @@ export default function ComicDetails() {
     ['Genre', comic.genre, `/?genre=${comic.genre_id}`],
     ['Category', comic.category, `/?category=${comic.category_id}`],
     ['Release year', comic.release_year],
+    ['Stack Position', `#${comic.position}`, '/stack'],
   ];
 
   return (
@@ -58,6 +59,13 @@ export default function ComicDetails() {
                 className="h-11 rounded-[10px] bg-accent px-5 text-sm font-bold text-bg disabled:bg-surface disabled:text-muted"
               >
                 {inPile ? 'In Your Reading Pile' : 'Add to Reading Pile'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { if (inPile) pile.remove(comic.id); finished.finish(comic); }}
+                className="h-11 rounded-[10px] border border-border bg-raised px-5 text-sm font-bold hover:bg-active"
+              >
+                Mark as Finished
               </button>
               <Link
                 to={`/comics/${comic.id}/story`}

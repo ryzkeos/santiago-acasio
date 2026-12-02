@@ -11,6 +11,11 @@ import Genres from './pages/user/Genres.jsx';
 import Publishers from './pages/user/Publishers.jsx';
 import PublisherDetails from './pages/user/PublisherDetails.jsx';
 import Decades from './pages/user/Decades.jsx';
+import Authors from './pages/user/Authors.jsx';
+import AuthorDetails from './pages/user/AuthorDetails.jsx';
+import Timeline from './pages/user/Timeline.jsx';
+import StackView from './pages/user/StackView.jsx';
+import Finished from './pages/user/Finished.jsx';
 import ReadingPile from './pages/user/ReadingPile.jsx';
 import Login from './pages/admin/Login.jsx';
 import ManageList from './pages/admin/ManageList.jsx';
@@ -53,7 +58,7 @@ function SearchBox() {
 
 // User header: logo, search, theme, reading pile. Admin pages use AdminHeader instead.
 function UserHeader() {
-  const { pile } = useStacks();
+  const { pile, finished } = useStacks();
   const { pathname } = useLocation();
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-[18px] sm:flex-nowrap sm:gap-5 sm:px-10">
@@ -61,11 +66,14 @@ function UserHeader() {
         <Logo />
       </Link>
       <SearchBox />
-      <nav className="hidden items-center gap-1 lg:flex">
+      <nav className="hidden flex-wrap items-center gap-1 lg:flex">
         {[
+          ['/stack', 'Stack'],
           ['/genres', 'Genres'],
           ['/publishers', 'Publishers'],
+          ['/authors', 'Authors'],
           ['/decades', 'Decades'],
+          ['/timeline', 'Timeline'],
         ].map(([to, label]) => (
           <Link
             key={to}
@@ -83,9 +91,20 @@ function UserHeader() {
         to="/pile"
         className="flex h-11 shrink-0 items-center gap-2 rounded-[10px] bg-text px-4 text-sm font-bold text-bg"
       >
-        Reading pile
+        Reading Pile
         {pile.size > 0 && (
           <span className="rounded-[6px] bg-bg px-1.5 py-px text-xs font-extrabold text-text">{pile.size}</span>
+        )}
+      </Link>
+      <Link
+        to="/finished"
+        className={`flex h-11 shrink-0 items-center gap-2 rounded-[10px] px-4 text-sm font-bold ${
+          pathname === '/finished' ? 'bg-surface text-accent' : 'bg-surface text-text hover:bg-active'
+        }`}
+      >
+        Finished
+        {finished.count() > 0 && (
+          <span className="rounded-[6px] bg-bg px-1.5 py-px text-xs font-extrabold text-text">{finished.count()}</span>
         )}
       </Link>
     </header>
@@ -109,6 +128,11 @@ export default function App() {
           <Route path="/publishers" element={<Publishers />} />
           <Route path="/publishers/:name" element={<PublisherDetails />} />
           <Route path="/decades" element={<Decades />} />
+          <Route path="/authors" element={<Authors />} />
+          <Route path="/authors/:name" element={<AuthorDetails />} />
+          <Route path="/timeline" element={<Timeline />} />
+          <Route path="/stack" element={<StackView />} />
+          <Route path="/finished" element={<Finished />} />
           <Route path="/pile" element={<ReadingPile />} />
           <Route path="/admin/login" element={<Login />} />
           <Route path="/admin" element={<AdminRoute />}>
