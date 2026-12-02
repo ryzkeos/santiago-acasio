@@ -86,4 +86,5 @@ expect('delete unknown category → 404',  () => lot.removeCategory('NOPE'), 404
 expect('release the truck',              () => lot.releaseSlot('T-0010', 1));
 expect('delete Truck',                   () => lot.removeCategory('TRUCK'));
 expect('Truck is gone → 400',            () => lot.viewAvailability(1, 'TRUCK'), 400);
-expect('delete Car (built-in)',           () => lot.removeCategory('CAR'));
+expect('delete Car with cars parked → 409', () => lot.removeCategory('CAR'), 409);
+expect('delete Electric (starting type)', () => lot.removeCategory('ELECTRIC'));
