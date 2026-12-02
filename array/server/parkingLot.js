@@ -11,7 +11,7 @@ const lot = Array.from({ length: FLOORS }, () => ({
   CAR: new Array(CAPACITY.CAR).fill(null),
 }));
 
-const { insertTicket, closeTicket, getActiveTickets } = require('./db');
+const { insertTicket, closeTicket, getActiveTickets, getCapacityRows, saveCapacity } = require('./db');
 const { RATES, computeFee } = require('./rates');
 
 // ---- Helpers ----
@@ -117,9 +117,24 @@ function releaseSlot(ticketNo, staffId, staffName = null) {
   throw err(`Ticket ${ticketNo} not found.`, 404);
 }
 
+// 4. Add Slots (admin): grow one section. SQLite first, then the array.
+const MAX_SLOTS = 24;
+function addSlots(floor, type, count) {
+  const section = getSection(floor, type);
+  if (!Number.isInteger(count) || count < 1) throw err('Enter how many slots to add.', 400);
+  if (section.length + count > MAX_SLOTS) throw err(`A section holds at most ${MAX_SLOTS} slots.`, 400);
+  saveCapacity(floor, type, section.length + count);
+  for (let i = 0; i < count; i++) section.push(null);
+  return { floor, type, total: section.length };
+}
+
 // ---- Startup + map ----
-// Rebuild the arrays from every ACTIVE ticket in SQLite.
+// Rebuild the arrays: first the slots the admin added, then every ACTIVE ticket in SQLite.
 function loadFromDb() {
+  for (const c of getCapacityRows()) {
+    const section = lot[c.floor - 1]?.[c.vehicle_type];
+    while (section && section.length < c.slots) section.push(null);
+  }
   const active = getActiveTickets();
   for (let k = 0; k < active.length; k++) {
     const r = active[k];
@@ -130,7 +145,7 @@ function loadFromDb() {
 // [{ floor: 1, MOTORCYCLE: [...], ELECTRIC: [...], CAR: [...] }, ...]
 // Each parked vehicle also carries its hourly rate so the client can show the running fee.
 function getMap() {
-  const withRate = (v) => (v ? { ...v, rate: RATES[v.type] } : null);
+  const withRate = (v) => (v ? { ...v, rate: RATES[v.type].first, nextRate: RATES[v.type].next } : null);
   return lot.map((f, i) => ({
     floor: i + 1,
     MOTORCYCLE: f.MOTORCYCLE.map(withRate),
@@ -153,6 +168,8 @@ module.exports = {
   findByPlate,
   issueTicket,
   releaseSlot,
+  addSlots,
+  MAX_SLOTS,
   loadFromDb,
   getMap,
 };

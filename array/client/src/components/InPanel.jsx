@@ -2,11 +2,9 @@ import { Card, CardTitle, Field, Button, inputClass } from './ui.jsx';
 import { CarIcon, TicketIcon, SearchIcon } from './icons.jsx';
 import { SECTIONS, ordinal, slotCode } from '../format.js';
 
-const MAX_SLOT = { MOTORCYCLE: 4, ELECTRIC: 4, CAR: 6 };
-
 // "Vehicle Entry" card. The server checks every field, so the form is only a set of inputs.
-// Props: { form, setForm, onAvailability, onIssue, className }
-export default function InPanel({ form, setForm, onAvailability, onIssue, className = '' }) {
+// Props: { form, setForm, max, onAvailability, onIssue, className }  (max = slots in the chosen section)
+export default function InPanel({ form, setForm, max = 6, onAvailability, onIssue, className = '' }) {
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   return (
@@ -46,12 +44,12 @@ export default function InPanel({ form, setForm, onAvailability, onIssue, classN
             </select>
           </Field>
         </div>
-        <Field label="Slot Number" hint={`1–${MAX_SLOT[form.type] ?? 6}${form.type && form.slot ? `  ·  ${slotCode(form.type, form.slot)}` : ''}`}>
+        <Field label="Slot Number" hint={`1–${max}${form.type && form.slot ? `  ·  ${slotCode(form.type, form.slot)}` : ''}`}>
           <input
             className={inputClass}
             type="number"
             min="1"
-            max={MAX_SLOT[form.type] ?? 6}
+            max={max}
             step="1"
             value={form.slot}
             onChange={set('slot')}

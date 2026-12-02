@@ -36,8 +36,10 @@ export default function Header({ user, tabs = false, children }) {
         <div className="flex items-center gap-4">
           {tabs && (
             <nav className="flex gap-1">
-              <NavLink to="/admin/staff" className={tabClass}>Staff accounts</NavLink>
-              <NavLink to="/admin/map" className={tabClass}>Floor map</NavLink>
+              <NavLink to="/dashboard" className={tabClass}>Dashboard</NavLink>
+              <NavLink to="/admin/staff" className={tabClass}>Staff Accounts</NavLink>
+              <NavLink to="/admin/map" className={tabClass}>Floor Map</NavLink>
+              <NavLink to="/admin/setup" className={tabClass}>Pricing &amp; Slots</NavLink>
             </nav>
           )}
           <span className="text-sm text-white/90">{user?.fullName}</span>
@@ -46,7 +48,7 @@ export default function Header({ user, tabs = false, children }) {
             onClick={logout}
             className="h-10 rounded-lg border border-white/60 px-4 text-sm font-semibold text-white hover:bg-white/10"
           >
-            Log out
+            Log Out
           </button>
         </div>
       </div>

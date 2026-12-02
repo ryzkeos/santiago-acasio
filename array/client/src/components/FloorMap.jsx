@@ -30,7 +30,7 @@ export default function FloorMap({ map, floor, setFloor, justIssued, highlight, 
         {floorData && (
           <Pill>
             <span className="size-2.5 rounded-full bg-success-dot" />
-            Available slots <strong className="font-bold">{free} / {total}</strong>
+            Available Slots <strong className="font-bold">{free} / {total}</strong>
           </Pill>
         )}
       </CardTitle>
@@ -143,7 +143,7 @@ export default function FloorMap({ map, floor, setFloor, justIssued, highlight, 
         </span>
         {!readOnly && (
           <span className="flex items-center gap-2">
-            <span className="size-3 rounded bg-occupied ring-2 ring-inset ring-accent" /> Just issued
+            <span className="size-3 rounded bg-occupied ring-2 ring-inset ring-accent" /> Just Issued
           </span>
         )}
       </div>

@@ -33,6 +33,19 @@ CREATE TABLE IF NOT EXISTS tickets (
   issued_by    INTEGER REFERENCES users(id),
   released_by  INTEGER REFERENCES users(id)
 );
+
+CREATE TABLE IF NOT EXISTS rates (
+  vehicle_type TEXT PRIMARY KEY,
+  first_hour   REAL NOT NULL,
+  next_hour    REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS capacity (
+  floor        INTEGER NOT NULL,
+  vehicle_type TEXT NOT NULL,
+  slots        INTEGER NOT NULL,
+  PRIMARY KEY (floor, vehicle_type)
+);
 `);
 
 // ---- Seed ----
@@ -96,6 +109,24 @@ const activeTicketsStmt = db.prepare("SELECT * FROM tickets WHERE status = 'ACTI
 function getActiveTickets() {
   return activeTicketsStmt.all().map(toVehicle);
 }
+
+// ---- Rates and capacity (admin settings) ----
+const getRateRows = () => db.prepare('SELECT * FROM rates').all();
+const saveRate = (type, first, next) =>
+  db
+    .prepare(
+      `INSERT INTO rates (vehicle_type, first_hour, next_hour) VALUES (?, ?, ?)
+       ON CONFLICT(vehicle_type) DO UPDATE SET first_hour = excluded.first_hour, next_hour = excluded.next_hour`
+    )
+    .run(type, first, next);
+const getCapacityRows = () => db.prepare('SELECT * FROM capacity').all();
+const saveCapacity = (floor, type, slots) =>
+  db
+    .prepare(
+      `INSERT INTO capacity (floor, vehicle_type, slots) VALUES (?, ?, ?)
+       ON CONFLICT(floor, vehicle_type) DO UPDATE SET slots = excluded.slots`
+    )
+    .run(floor, type, slots);
 
 // ---- User queries ----
 // findUserByUsername / findUserById return the full row (incl. password_hash)
@@ -183,6 +214,10 @@ module.exports = {
   insertTicket,
   closeTicket,
   getActiveTickets,
+  getRateRows,
+  saveRate,
+  getCapacityRows,
+  saveCapacity,
   findUserByUsername,
   findUserById,
   listStaff,

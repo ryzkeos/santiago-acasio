@@ -61,7 +61,7 @@ export default function Login() {
           <div className="flex flex-1 items-center justify-center">
             <GarageIllustration className="h-auto w-full max-w-[210px]" />
           </div>
-          <p className="text-[11px] text-ink-3">Smart parking slot assignment</p>
+          <p className="text-[11px] text-ink-3">Smart Parking Slot Assignment</p>
         </div>
 
         {/* Right: form in the middle, helper note at the bottom (same baseline as the tagline) */}
@@ -81,7 +81,7 @@ export default function Login() {
                 Username
                 <input
                   className={fieldClass}
-                  placeholder="Enter your username"
+                  placeholder="Enter Your Username"
                   autoComplete="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -92,7 +92,7 @@ export default function Login() {
                 <input
                   className={fieldClass}
                   type="password"
-                  placeholder="Enter your password"
+                  placeholder="Enter Your Password"
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

@@ -23,7 +23,7 @@ export default function FloorSummary({ map, floor, className = '' }) {
       <CardTitle title={`${ordinal(floor)} Floor`} subtitle="Free slots right now." icon={<BuildingIcon className="size-6" />} />
 
       <div className="flex flex-col gap-3 rounded-xl border border-tint-line bg-tint p-4">
-        <span className="text-sm font-medium text-ink-2">Available on this floor</span>
+        <span className="text-sm font-medium text-ink-2">Available on This Floor</span>
         <p className="flex items-baseline gap-2">
           <span className="text-4xl font-extrabold tracking-tight text-accent short:text-3xl">{free}</span>
           <span className="text-sm text-ink-3">of {total} slots</span>

@@ -21,10 +21,11 @@ export default function Receipt({ receipt: r, onClose }) {
         <Row label="Time In" value={dateTime(r.timeIn)} />
         <Row label="Time Out" value={dateTime(r.timeOut)} />
         <Row label="Time Parked" value={duration(r.minutes)} />
-        <Row label="Rate" value={`${peso(r.rate)} / hour`} />
+        <Row label="First Hour" value={peso(r.rate)} />
+        <Row label="Next Hours" value={`${peso(r.nextRate)} / hour`} />
         <Row label="Billed Hours" value={`${r.hours} hr`} />
         <Row label="Total" value={peso(r.amount)} strong />
-        {r.releasedBy && <Row label="Released by" value={r.releasedBy} />}
+        {r.releasedBy && <Row label="Released By" value={r.releasedBy} />}
       </dl>
 
       <p className="mt-3 text-center text-xs text-ink-3">Every started hour is billed as a full hour. Thank you!</p>

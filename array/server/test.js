@@ -64,3 +64,12 @@ expect('fee 70 min car = 2h = 80',      () => { const f = computeFee('CAR', t0, 
 expect('fee 130 min motorcycle = 3h = 60', () => { const f = computeFee('MOTORCYCLE', t0, at(130)); if (f.amount !== 60) throw new Error(JSON.stringify(f)); });
 expect('fee 61 min electric = 2h = 60', () => { const f = computeFee('ELECTRIC', t0, at(61));   if (f.amount !== 60) throw new Error(JSON.stringify(f)); });
 expect('release returns the receipt',   () => { const v = lot.issueTicket({ ...car, plateNo: 'RCP 1', floor: 3, slot: 1 }, 1); const r = lot.releaseSlot(v.ticketNo, 1, 'Juan'); if (r.amount !== 40 || r.releasedBy !== 'Juan') throw new Error(JSON.stringify(r)); return r.amount; });
+
+// Admin settings
+const { setRates } = require('./rates');
+expect('add 2 slots to 3F Motorcycle', () => lot.addSlots(3, 'MOTORCYCLE', 2));
+expect('issue the new slot 6',          () => lot.issueTicket({ ...car, plateNo: 'NEW 6', type: 'MOTORCYCLE', floor: 3, slot: 6 }, 1));
+expect('add 0 slots → 400',             () => lot.addSlots(1, 'CAR', 0), 400);
+expect('add past the cap → 400',        () => lot.addSlots(1, 'CAR', 99), 400);
+expect('rates 40 / 30, 3 hours = 100',  () => { setRates({ CAR: { first: 40, next: 30 } }); const f = computeFee('CAR', '2026-01-01T00:00:00Z', '2026-01-01T02:10:00Z'); return f.amount === 100 ? 'ok' : `got ${f.amount}`; });
+expect('rate 0 → 400',                  () => setRates({ CAR: { first: 0, next: 5 } }), 400);
