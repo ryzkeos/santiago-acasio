@@ -12,11 +12,11 @@ function deleteReason(selection, treeState) {
   }
 }
 
-export default function ProfilePanel({ selection, treeState, onShowPath, onEdit, onDelete, busy }) {
+export default function ProfilePanel({ selection, treeState, onShowPath, onEdit, onDelete, canManage, busy }) {
   if (!selection) {
     return (
       <section className="card profile profile--empty" aria-labelledby="profile-heading">
-        <h2 id="profile-heading">No character selected</h2>
+        <h2 id="profile-heading">No Character Selected</h2>
         <p className="muted">Search, click a node, or pick a path.</p>
       </section>
     );
@@ -29,23 +29,23 @@ export default function ProfilePanel({ selection, treeState, onShowPath, onEdit,
 
   return (
     <section className="card profile" aria-labelledby="profile-heading">
-      <p className="profile__label">SELECTED CHARACTER</p>
+      <p className="profile__label">Selected Character</p>
       <h2 id="profile-heading" className="profile__name">{node.name}</h2>
       <p className="profile__relationship">{relationship}{relationship && ' · '}{nodeType}</p>
       <nav aria-label={`Path from ${treeState.group.name}`} className="profile__path">
         {path.map(({ name }) => name).join(' › ')}
       </nav>
       {profile?.firstAppearance && (
-        <dl className="profile__facts"><dt>First appearance</dt><dd>{profile.firstAppearance}</dd></dl>
+        <dl className="profile__facts"><dt>First Appearance</dt><dd>{profile.firstAppearance}</dd></dl>
       )}
       {profile?.bio && <p className="profile__bio">{profile.bio}</p>}
       <div className="profile__actions">
         <button type="button" className="btn btn--secondary" onClick={onShowPath} disabled={busy}>Show Path</button>
-        <button type="button" className="btn btn--secondary" onClick={onEdit} disabled={busy}>Edit</button>
-        <button type="button" className={`btn btn--danger${canDelete.allowed ? '' : ' is-unavailable'}`}
-          onClick={onDelete} aria-disabled={canDelete.allowed ? undefined : true} aria-describedby="delete-reason" disabled={busy}>Delete Node</button>
+        {canManage && <button type="button" className="btn btn--secondary" onClick={onEdit} disabled={busy}>Edit</button>}
+        {canManage && <button type="button" className={`btn btn--danger${canDelete.allowed ? '' : ' is-unavailable'}`}
+          onClick={onDelete} aria-disabled={canDelete.allowed ? undefined : true} aria-describedby="delete-reason" disabled={busy}>Delete Node</button>}
       </div>
-      <p className="reason-box" id="delete-reason">{deleteReason(selection, treeState)}</p>
+      {canManage && <p className="reason-box" id="delete-reason">{deleteReason(selection, treeState)}</p>}
     </section>
   );
 }

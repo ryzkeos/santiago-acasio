@@ -12,13 +12,13 @@ export default function Header({ groups, groupId, groupName, onGroupChange, onNe
       <div className="header-auth">
         {auth ? (
           <>
-            <span className="header-auth__user" title={auth.username}>Signed in as <strong>{auth.username}</strong></span>
-            <button type="button" className="btn btn--secondary" onClick={onLogout} disabled={busy}>Log out</button>
+            <span className="header-auth__user" title={auth.username}>Signed In As <strong>{auth.name ?? auth.username}</strong> · {auth.role === 'admin' ? 'Admin' : 'User'}</span>
+            <button type="button" className="btn btn--secondary" onClick={onLogout} disabled={busy}>Log Out</button>
           </>
         ) : (
           <>
-            <button type="button" className="btn btn--secondary" onClick={(event) => onOpenAuth('login', event.currentTarget)} disabled={busy}>Log in</button>
-            <button type="button" className="btn btn--primary" onClick={(event) => onOpenAuth('signup', event.currentTarget)} disabled={busy}>Sign up</button>
+            <button type="button" className="btn btn--secondary" onClick={(event) => onOpenAuth('login', event.currentTarget)} disabled={busy}>Log In</button>
+            <button type="button" className="btn btn--primary" onClick={(event) => onOpenAuth('signup', event.currentTarget)} disabled={busy}>Sign Up</button>
           </>
         )}
       </div>

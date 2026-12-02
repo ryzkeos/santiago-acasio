@@ -26,6 +26,9 @@ export const CLIENT_MESSAGES = Object.freeze({
   RELATED: 'Relationship found.',
   GROUP_CREATED: 'Group created successfully.',
   LOGGED_OUT: 'Logged out.',
+  PROPOSED: 'Sent for admin approval.',
+  APPROVED: 'Character approved and added.',
+  REJECTED: 'Suggestion rejected.',
 });
 
 export function cleanName(name) {
@@ -73,6 +76,9 @@ export const relate = (id, a, b) => request('GET', `${groupPath(id)}/relate`, { 
 export const addCharacter = (id, body, token) => request('POST', `${groupPath(id)}/nodes`, { body, token });
 export const updateCharacter = (id, name, body, token) => request('PATCH', nodePath(id, name), { body, token });
 export const deleteCharacter = (id, name, token) => request('DELETE', nodePath(id, name), { token });
+export const listProposals = (id, token) => request('GET', `${groupPath(id)}/proposals`, { token });
+export const approveProposal = (id, proposalId, token) => request('POST', `${groupPath(id)}/proposals/${proposalId}/approve`, { token });
+export const rejectProposal = (id, proposalId, token) => request('POST', `${groupPath(id)}/proposals/${proposalId}/reject`, { token });
 export const signup = (username, password) => request('POST', '/auth/signup', { body: { username, password } });
 export const login = (username, password) => request('POST', '/auth/login', { body: { username, password } });
 export const logout = (token) => request('POST', '/auth/logout', { token });

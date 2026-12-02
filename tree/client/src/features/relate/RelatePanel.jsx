@@ -20,7 +20,7 @@ export default function RelatePanel({ result, error, onClearError, onCompare, bu
   const [b, setB] = useState('');
   return (
     <section className="card relate" aria-labelledby="relate-heading">
-      <h2 id="relate-heading">How are they related?</h2>
+      <h2 id="relate-heading">How Are They Related?</h2>
       <form className="form-stack" onSubmit={(event) => { event.preventDefault(); onCompare(a, b); }}>
         <div className="relate__inputs">
           <Field label="Character A" list="parent-options" value={a} readOnly={busy} autoComplete="off"

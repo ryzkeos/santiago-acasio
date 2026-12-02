@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import Dialog from '../../components/Dialog.jsx';
 import Field from '../../components/Field.jsx';
 
-const tabs = [['login', 'Log in'], ['signup', 'Sign up']];
+const tabs = [['login', 'Log In'], ['signup', 'Sign Up']];
 
 export default function AuthDialog({ mode, onModeChange, onClose, onSubmit, error, busy, trigger }) {
   const id = useId();
@@ -26,10 +26,10 @@ export default function AuthDialog({ mode, onModeChange, onClose, onSubmit, erro
   }
 
   return (
-    <Dialog title={isSignup ? 'Sign up' : 'Log in'} onClose={onClose} busy={busy} trigger={trigger} actions={(
+    <Dialog title={isSignup ? 'Sign Up' : 'Log In'} onClose={onClose} busy={busy} trigger={trigger} actions={(
       <>
         <button type="button" className="btn btn--secondary" onClick={onClose} disabled={busy}>Cancel</button>
-        <button className="btn btn--primary" form={`${id}-form`} disabled={busy}>{isSignup ? 'Create account' : 'Log in'}</button>
+        <button className="btn btn--primary" form={`${id}-form`} disabled={busy}>{isSignup ? 'Create Account' : 'Log In'}</button>
       </>
     )}>
       <div className="auth-tabs" role="tablist" aria-label="Account access" onKeyDown={moveTab}>

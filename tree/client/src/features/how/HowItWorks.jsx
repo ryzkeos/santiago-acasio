@@ -11,9 +11,9 @@ function formatVisits(visits) {
 export default function HowItWorks({ how, open, onToggle }) {
   const contentId = useId();
   return (
-    <section className="card how" aria-label="How it works">
+    <section className="card how" aria-label="How It Works">
       <button type="button" className="how__toggle" aria-expanded={open} aria-controls={contentId} onClick={onToggle}>
-        <span>How it works{how && <span className="muted"> · {how.operation}</span>}</span>
+        <span>How It Works{how && <span className="muted"> · {how.operation}</span>}</span>
         <span className="muted how__disclosure">{open ? 'Hide ▴' : 'Show ▾'}</span>
       </button>
       <div id={contentId} className="how__content" hidden={!open}>
@@ -21,7 +21,7 @@ export default function HowItWorks({ how, open, onToggle }) {
           <div className="how__columns">
             <dl className="how__facts">
               <div><dt>Algorithm</dt><dd>{how.algorithm}</dd></div>
-              {how.visitOrder && <div><dt>Visit order</dt><dd className="how__visit-order">{formatVisits(how.visitOrder)}</dd></div>}
+              {how.visitOrder && <div><dt>Visit Order</dt><dd className="how__visit-order">{formatVisits(how.visitOrder)}</dd></div>}
               {how.rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
             <dl className="how__facts how__cost">

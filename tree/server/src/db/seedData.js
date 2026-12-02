@@ -1,4 +1,7 @@
-export const SEED_USERS = [{ username: 'demo', password: 'demo123' }];
+export const SEED_USERS = [
+  { username: 'admin@local.com', password: 'admin777', name: 'John Ruenz', role: 'admin' },
+  { username: 'demo', password: 'demo123', name: 'Demo', role: 'user' },
+];
 
 function group(rows) {
   return {

@@ -14,7 +14,7 @@ Map how comic characters are connected within teams such as the X-Men, Avengers,
 - Highlight a character’s root path or choose any root-to-leaf path from Summary.
 - Compare two characters to see their lowest common ancestor, route, and step count.
 - Add, rename, edit, and delete characters with validation and deletion confirmation.
-- Browse without an account. Sign up or log in to edit the shared groups.
+- Browse without an account. Users can suggest characters, and an admin approves or rejects each one. Only admins edit, delete, or create groups.
 - Open **How it works** to see the server’s traversal results and the cost of each algorithm.
 
 ## Requirements and setup
@@ -27,9 +27,9 @@ npm run seed
 npm run dev
 ```
 
-Open [the development app](http://localhost:5173). The seeded demo account is `demo` / `demo123`. You can also sign up in the app. The default view opens the first group alphabetically. Open [the X-Men demo](http://localhost:5173/?group=1) to follow the demo script.
+Open [the development app](http://localhost:5173). Seeded accounts: admin `admin@local.com` / `admin777` (John Ruenz) and user `demo` / `demo123`. You can also sign up in the app. The default view opens the first group alphabetically. Open [the X-Men demo](http://localhost:5173/?group=1) to follow the demo script.
 
-`npm run seed` resets the selected database, including its accounts, sessions, and edits. Use a disposable `DB_PATH` for a fresh demo when you have local data to keep. SQLite defaults to `data/pathway.db`. Startup seeds a completely empty database.
+`npm run seed` keeps existing data and makes sure the admin exists. `npm run seed:info` prints accounts, pending approvals and each tree up to 7 levels. `npm run seed:reset` resets the selected database, including its accounts, sessions, and edits. Use a disposable `DB_PATH` for a fresh demo when you have local data to keep. SQLite defaults to `data/pathway.db`. Startup seeds a completely empty database.
 
 ```sh
 npm run test
@@ -287,7 +287,7 @@ The first block is the proposal's own wording; keep it verbatim.
 | `LOGGED_OUT` | Logged out. |
 | `BAD_REQUEST` | Invalid request. |
 | `INTERNAL` | Something went wrong. Please try again. |
-| `TREE_UNAVAILABLE` | The saved data is invalid. Run npm run seed to reset it. |
+| `TREE_UNAVAILABLE` | The saved data is invalid. Run npm run seed:reset to reset it. |
 
 **Friendly delete reasons** are shown in the profile panel and computed from the API's `canDelete` plus `children`. They are hints only; the status messages above stay exact:
 
@@ -300,7 +300,7 @@ The first block is the proposal's own wording; keep it verbatim.
 
 - Mutations: **plan** against the in-memory tree → SQLite **transaction** → **apply** to memory. If anything throws after the transaction starts, rebuild that group's tree from SQLite before the next request. If that rebuild fails, that group becomes unavailable (503).
 - `PRAGMA foreign_keys = ON` on every connection. Parameterized SQL only.
-- Never wipe at startup. Only `npm run seed` resets.
+- Never wipe at startup. Only `npm run seed:reset` resets.
 
 A rejected validation or rolled-back write leaves the saved tree unchanged. If the write commits and the in-memory apply fails, the server rebuilds the group from the committed rows.
 

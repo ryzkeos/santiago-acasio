@@ -21,7 +21,8 @@ export function authRoutes(authService) {
   });
 
   router.get('/me', authenticate, (req, res) => {
-    res.json({ username: req.user.username });
+    const { username, name, role } = req.user;
+    res.json({ username, name, role });
   });
 
   return router;

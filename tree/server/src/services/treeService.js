@@ -55,6 +55,18 @@ export class TreeService {
       DELETE FROM nodes WHERE id = ? AND group_id = ?
         AND NOT EXISTS (SELECT 1 FROM nodes WHERE parent_id = ?)
     `);
+    this.insertProposal = db.prepare(`
+      INSERT INTO proposals (group_id, name, parent_name, relationship, first_appearance, bio, created_by, created_at)
+      VALUES (@groupId, @name, @parentName, @relationship, @firstAppearance, @bio, @userId, @now)
+    `);
+    this.pendingProposals = db.prepare(`
+      SELECT p.id, p.name, p.parent_name AS parentName, p.relationship, p.first_appearance AS firstAppearance,
+             p.bio, u.username AS proposedBy
+      FROM proposals p LEFT JOIN users u ON u.id = p.created_by
+      WHERE p.group_id = ? AND p.status = 'pending' ORDER BY p.id
+    `);
+    this.findProposal = db.prepare("SELECT * FROM proposals WHERE id = ? AND group_id = ? AND status = 'pending'");
+    this.closeProposal = db.prepare('UPDATE proposals SET status = ?, decided_by = ?, decided_at = ? WHERE id = ?');
     this.loadAll();
   }
 
@@ -207,6 +219,43 @@ export class TreeService {
       const node = tree.applyAdd(plan, lastInsertRowid);
       return { node: toRef(node), path: tree.findPath(node.name).path };
     });
+  }
+
+  propose(groupId, body, user) {
+    const id = Number(groupId);
+    const plan = this.#tree(id).planAdd(body.name, body.parentName);
+    const { relationship = null, firstAppearance = null, bio = null } = cleanProfile(body);
+    this.insertProposal.run({
+      groupId: id, name: plan.name, parentName: plan.parent.name, relationship, firstAppearance, bio,
+      userId: user.id, now: Date.now(),
+    });
+    return { pending: true, node: { name: plan.name } };
+  }
+
+  listProposals(groupId) {
+    this.#tree(groupId);
+    return this.pendingProposals.all(Number(groupId));
+  }
+
+  #proposal(groupId, proposalId) {
+    const proposal = this.findProposal.get(Number(proposalId), Number(groupId));
+    if (!proposal) throw new AppError('PROPOSAL_NOT_FOUND');
+    return proposal;
+  }
+
+  approveProposal(groupId, proposalId, admin) {
+    const p = this.#proposal(groupId, proposalId);
+    const result = this.addNode(groupId, {
+      name: p.name, parentName: p.parent_name, relationship: p.relationship, firstAppearance: p.first_appearance, bio: p.bio,
+    }, { id: p.created_by ?? admin.id });
+    this.closeProposal.run('approved', admin.id, Date.now(), p.id);
+    return { ...result, proposals: this.pendingProposals.all(Number(groupId)) };
+  }
+
+  rejectProposal(groupId, proposalId, admin) {
+    const p = this.#proposal(groupId, proposalId);
+    this.closeProposal.run('rejected', admin.id, Date.now(), p.id);
+    return { proposals: this.pendingProposals.all(Number(groupId)) };
   }
 
   updateNode(groupId, name, body, user) {

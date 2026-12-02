@@ -25,7 +25,7 @@ export function verifyPassword(password, stored) {
 
 function insertSeedData(db) {
   const now = Date.now();
-  const insertUser = db.prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)');
+  const insertUser = db.prepare('INSERT INTO users (username, password_hash, created_at, role, display_name) VALUES (?, ?, ?, ?, ?)');
   const insertGroup = db.prepare('INSERT INTO groups (created_by, created_at) VALUES (?, ?)');
   const insertNode = db.prepare(`
     INSERT INTO nodes (
@@ -36,8 +36,8 @@ function insertSeedData(db) {
   `);
 
   let demoId;
-  for (const { username, password } of SEED_USERS) {
-    const { lastInsertRowid } = insertUser.run(username, hashPassword(password), now);
+  for (const { username, password, name, role } of SEED_USERS) {
+    const { lastInsertRowid } = insertUser.run(username, hashPassword(password), now, role, name);
     if (username === 'demo') demoId = lastInsertRowid;
   }
 
@@ -68,6 +68,7 @@ export function resetAndSeed(db) {
   db.transaction(() => {
     db.exec(`
       DELETE FROM sessions;
+      DELETE FROM proposals;
       DELETE FROM nodes;
       DELETE FROM groups;
       DELETE FROM users;
@@ -106,12 +107,53 @@ export function loadProfile(db, nodeId) {
   `).get(nodeId);
 }
 
+export function ensureAdmin(db) {
+  const { username, password, name } = SEED_USERS.find(({ role }) => role === 'admin');
+  const row = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+  if (row) {
+    db.prepare("UPDATE users SET role = 'admin', display_name = ? WHERE id = ?").run(name, row.id);
+    return;
+  }
+  db.prepare('INSERT INTO users (username, password_hash, created_at, role, display_name) VALUES (?, ?, ?, ?, ?)')
+    .run(username, hashPassword(password), Date.now(), 'admin', name);
+}
+
+const MAX_LEVELS = 7;
+
+function printInfo(db) {
+  console.log('Accounts');
+  for (const u of db.prepare('SELECT username, display_name, role FROM users ORDER BY id').all()) {
+    console.log(`  ${u.username} · ${u.display_name ?? u.username} · ${u.role}`);
+  }
+  console.log(`Pending Approvals: ${db.prepare("SELECT COUNT(*) FROM proposals WHERE status = 'pending'").pluck().get()}`);
+  for (const id of loadGroupIds(db)) {
+    const rows = loadNodeRows(db, id);
+    const children = new Map();
+    for (const row of rows) children.set(row.parent_id, [...(children.get(row.parent_id) ?? []), row]);
+    console.log(`\nGroup ${id} (${rows.length} nodes, showing up to ${MAX_LEVELS} levels)`);
+    const walk = (row, level) => {
+      const kids = children.get(row.id) ?? [];
+      console.log(`${'  '.repeat(level - 1)}${level}. ${row.name}${level === MAX_LEVELS && kids.length ? ' …' : ''}`);
+      if (level < MAX_LEVELS) kids.forEach((kid) => walk(kid, level + 1));
+    };
+    (children.get(null) ?? []).forEach((root) => walk(root, 1));
+  }
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const db = openDatabase();
   try {
-    resetAndSeed(db);
-    const nodeCount = SEED_GROUPS.reduce((total, group) => total + group.nodes.length, 0);
-    console.log(`Seeded ${SEED_GROUPS.length} groups (${nodeCount} nodes) and user demo into ${db.name}`);
+    const flag = process.argv[2];
+    if (flag === '--info') printInfo(db);
+    else if (flag === '--reset') {
+      resetAndSeed(db);
+      const nodeCount = SEED_GROUPS.reduce((total, group) => total + group.nodes.length, 0);
+      console.log(`Reset ${db.name}: ${SEED_GROUPS.length} groups (${nodeCount} nodes), admin admin@local.com and user demo.`);
+    } else {
+      const seeded = seedIfEmpty(db);
+      ensureAdmin(db);
+      console.log(seeded ? `Seeded ${db.name}.` : `Kept existing data in ${db.name}; admin admin@local.com is ready.`);
+    }
   } finally {
     db.close();
   }

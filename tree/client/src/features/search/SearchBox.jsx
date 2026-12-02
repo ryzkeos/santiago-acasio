@@ -85,7 +85,7 @@ export default function SearchBox({ groupId, groupName, value, onChange, onSubmi
       <label className="sr-only" htmlFor="character-search">Search characters{groupName ? ` in ${groupName}` : ''}</label>
       <div className="search-box__field">
         <span className="search-box__icon" aria-hidden="true" />
-        <input id="character-search" className="field__control" type="search" placeholder="Search characters…"
+        <input id="character-search" className="field__control" type="search" placeholder="Search Characters…"
           role="combobox" aria-expanded={Boolean(popup?.matches.length)} aria-controls="search-suggestions" aria-autocomplete="list"
           aria-activedescendant={option ? `search-option-${option.id}` : undefined}
           value={value} onChange={(event) => {

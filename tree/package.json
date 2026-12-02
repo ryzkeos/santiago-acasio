@@ -10,6 +10,8 @@
     "server": "node --watch server/src/index.js",
     "client": "vite",
     "seed": "node server/src/db/seed.js",
+    "seed:info": "node server/src/db/seed.js --info",
+    "seed:reset": "node server/src/db/seed.js --reset",
     "test": "vitest run",
     "build": "vite build",
     "start": "node server/src/index.js"

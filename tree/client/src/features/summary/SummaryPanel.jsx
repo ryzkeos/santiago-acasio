@@ -2,8 +2,8 @@ export default function SummaryPanel({ groupName, paths, highlightPath, onSelect
   return (
     <section className="card summary" aria-labelledby="summary-heading">
       <div className="card-heading summary__heading">
-        <h2 id="summary-heading">Summary <span className="muted">· all paths from {groupName}</span></h2>
-        <span className="muted summary__total">{paths.length} {paths.length === 1 ? 'path' : 'paths'}</span>
+        <h2 id="summary-heading">Summary <span className="muted">· All Paths From {groupName}</span></h2>
+        <span className="muted summary__total">{paths.length} {paths.length === 1 ? 'Path' : 'Paths'}</span>
       </div>
       <ul className="summary__paths">
         {paths.map((path, index) => {

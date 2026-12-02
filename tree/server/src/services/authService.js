@@ -17,11 +17,11 @@ function tokenHash(token) {
 
 export class AuthService {
   constructor(db) {
-    this.findUser = db.prepare('SELECT id, username, password_hash FROM users WHERE username = ?');
+    this.findUser = db.prepare('SELECT id, username, password_hash, role, display_name AS name FROM users WHERE username = ?');
     this.insertUser = db.prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)');
     this.insertSession = db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)');
     this.findSession = db.prepare(`
-      SELECT users.id, users.username, sessions.expires_at
+      SELECT users.id, users.username, users.role, users.display_name AS name, sessions.expires_at
       FROM sessions JOIN users ON users.id = sessions.user_id
       WHERE sessions.token_hash = ?
     `);
@@ -29,7 +29,7 @@ export class AuthService {
     this.createAccount = db.transaction((username, password) => {
       if (this.findUser.get(username)) throw new AppError('USERNAME_TAKEN');
       const { lastInsertRowid } = this.insertUser.run(username, hashPassword(password), Date.now());
-      return { token: this.#startSession(lastInsertRowid), username };
+      return { token: this.#startSession(lastInsertRowid), username, name: username, role: 'user' };
     });
   }
 
@@ -44,7 +44,7 @@ export class AuthService {
     validateRequired(username, password);
     const user = this.findUser.get(username.toLowerCase());
     if (!user || !verifyPassword(password, user.password_hash)) throw new AppError('INVALID_CREDENTIALS');
-    return { token: this.#startSession(user.id), username: user.username };
+    return { token: this.#startSession(user.id), username: user.username, name: user.name ?? user.username, role: user.role };
   }
 
   #startSession(userId) {
@@ -62,12 +62,17 @@ export class AuthService {
       this.deleteSession.run(hash);
       return null;
     }
-    return { id: session.id, username: session.username };
+    return { id: session.id, username: session.username, name: session.name ?? session.username, role: session.role };
   }
 
   logout(token) {
     if (typeof token === 'string' && TOKEN_PATTERN.test(token)) this.deleteSession.run(tokenHash(token));
   }
+}
+
+export function requireAdmin(req, res, next) {
+  if (req.user?.role !== 'admin') throw new AppError('FORBIDDEN');
+  next();
 }
 
 export function requireAuth(authService) {

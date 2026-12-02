@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { AppError } from '../errors.js';
-import { requireAuth } from '../services/authService.js';
+import { requireAdmin, requireAuth } from '../services/authService.js';
 
 function nodeBody(req, ...nameFields) {
   const body = req.body ?? {};
@@ -32,7 +32,7 @@ export function groupRoutes(treeService, authService) {
     res.json(treeService.listGroups());
   });
 
-  router.post('/', authenticate, (req, res) => {
+  router.post('/', authenticate, requireAdmin, (req, res) => {
     res.status(201).json(treeService.createGroup(starterBody(req), req.user));
   });
 
@@ -59,15 +59,29 @@ export function groupRoutes(treeService, authService) {
   });
 
   router.post('/:groupId/nodes', authenticate, (req, res) => {
-    res.status(201).json(treeService.addNode(req.params.groupId, nodeBody(req, 'name', 'parentName'), req.user));
+    const body = nodeBody(req, 'name', 'parentName');
+    if (req.user.role !== 'admin') return res.status(202).json(treeService.propose(req.params.groupId, body, req.user));
+    res.status(201).json(treeService.addNode(req.params.groupId, body, req.user));
   });
 
-  router.patch('/:groupId/nodes/:name', authenticate, (req, res) => {
+  router.get('/:groupId/proposals', authenticate, requireAdmin, (req, res) => {
+    res.json({ proposals: treeService.listProposals(req.params.groupId) });
+  });
+
+  router.post('/:groupId/proposals/:id/approve', authenticate, requireAdmin, (req, res) => {
+    res.json(treeService.approveProposal(req.params.groupId, req.params.id, req.user));
+  });
+
+  router.post('/:groupId/proposals/:id/reject', authenticate, requireAdmin, (req, res) => {
+    res.json(treeService.rejectProposal(req.params.groupId, req.params.id, req.user));
+  });
+
+  router.patch('/:groupId/nodes/:name', authenticate, requireAdmin, (req, res) => {
     const { groupId, name } = req.params;
     res.json(treeService.updateNode(groupId, name, nodeBody(req, 'name'), req.user));
   });
 
-  router.delete('/:groupId/nodes/:name', authenticate, (req, res) => {
+  router.delete('/:groupId/nodes/:name', authenticate, requireAdmin, (req, res) => {
     const { groupId, name } = req.params;
     res.json(treeService.deleteNode(groupId, name, req.user));
   });

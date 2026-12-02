@@ -14,6 +14,20 @@ const schema = `
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS proposals (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id         INTEGER NOT NULL REFERENCES groups(id),
+    name             TEXT NOT NULL,
+    parent_name      TEXT NOT NULL,
+    relationship     TEXT,
+    first_appearance TEXT,
+    bio              TEXT,
+    status           TEXT NOT NULL DEFAULT 'pending',
+    created_by       INTEGER REFERENCES users(id),
+    created_at       INTEGER NOT NULL,
+    decided_by       INTEGER REFERENCES users(id),
+    decided_at       INTEGER
+  );
   CREATE TABLE IF NOT EXISTS groups (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     created_by INTEGER REFERENCES users(id),
@@ -54,6 +68,9 @@ export function openDatabase(path = process.env.DB_PATH || 'data/pathway.db') {
     db.pragma('foreign_keys = ON');
     if (path !== ':memory:') db.pragma('journal_mode = WAL');
     db.exec(schema);
+    const columns = db.prepare('PRAGMA table_info(users)').all().map(({ name }) => name);
+    if (!columns.includes('role')) db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'");
+    if (!columns.includes('display_name')) db.exec('ALTER TABLE users ADD COLUMN display_name TEXT');
     return db;
   } catch (error) {
     db.close();

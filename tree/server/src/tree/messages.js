@@ -24,6 +24,11 @@ export const MESSAGES = Object.freeze({
   PARENT_NOT_EARLIER: 'Each parent must be the group or a character listed above it.',
   GROUP_NOT_FOUND: 'Group not found.',
   UNAUTHORIZED: 'Please log in to make changes.',
+  FORBIDDEN: 'Only an admin can do this.',
+  PROPOSED: 'Sent for admin approval.',
+  APPROVED: 'Character approved and added.',
+  REJECTED: 'Suggestion rejected.',
+  PROPOSAL_NOT_FOUND: 'Suggestion not found.',
   INVALID_CREDENTIALS: 'Invalid username or password.',
   CREDENTIALS_REQUIRED: 'Please enter a username and password.',
   INVALID_USERNAME: 'Usernames are 3–20 letters, numbers or underscores.',
@@ -34,8 +39,8 @@ export const MESSAGES = Object.freeze({
   LOGGED_OUT: 'Logged out.',
   BAD_REQUEST: 'Invalid request.',
   INTERNAL: 'Something went wrong. Please try again.',
-  TREE_UNAVAILABLE: 'The saved data is invalid. Run npm run seed to reset it.',
-  INVALID_TREE: 'The saved data is invalid. Run npm run seed to reset it.',
+  TREE_UNAVAILABLE: 'The saved data is invalid. Run npm run seed:reset to reset it.',
+  INVALID_TREE: 'The saved data is invalid. Run npm run seed:reset to reset it.',
 });
 
 export class TreeError extends Error {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Header from './components/Header.jsx';
 import StatusBar from './components/StatusBar.jsx';
 import AddForm from './features/add/AddForm.jsx';
+import PendingPanel from './features/approvals/PendingPanel.jsx';
 import AuthDialog from './features/auth/AuthDialog.jsx';
 import NewGroupDialog from './features/groups/NewGroupDialog.jsx';
 import HowItWorks from './features/how/HowItWorks.jsx';
@@ -12,7 +13,7 @@ import RelatePanel from './features/relate/RelatePanel.jsx';
 import SummaryPanel from './features/summary/SummaryPanel.jsx';
 import TreeView from './features/tree/TreeView.jsx';
 import {
-  CLIENT_MESSAGES as messages, addCharacter, cleanName, createGroup, deleteCharacter, getPath, getTree,
+  CLIENT_MESSAGES as messages, addCharacter, approveProposal, listProposals, rejectProposal, cleanName, createGroup, deleteCharacter, getPath, getTree,
   listGroups, login, logout, me, relate, searchCharacter, signup, updateCharacter,
 } from './services/api.js';
 import './styles/tokens.css';
@@ -27,9 +28,13 @@ function saveSession(auth) {
   if (auth) {
     sessionStorage.setItem('cp_token', auth.token);
     sessionStorage.setItem('cp_user', auth.username);
+    sessionStorage.setItem('cp_name', auth.name ?? auth.username);
+    sessionStorage.setItem('cp_role', auth.role ?? 'user');
   } else {
     sessionStorage.removeItem('cp_token');
     sessionStorage.removeItem('cp_user');
+    sessionStorage.removeItem('cp_name');
+    sessionStorage.removeItem('cp_role');
   }
 }
 
@@ -62,6 +67,8 @@ export default function App() {
   const [howOpen, setHowOpen] = useState(() => localStorage.getItem('cp_how_open') === 'true');
   const [status, setStatus] = useState(INITIAL_STATUS);
   const [auth, setAuth] = useState(null);
+  const [proposals, setProposals] = useState([]);
+  const admin = auth?.role === 'admin';
   const [dialog, setDialog] = useState(null);
   const [dialogError, setDialogError] = useState('');
   const [searchText, setSearchText] = useState('');
@@ -101,9 +108,9 @@ export default function App() {
       const token = sessionStorage.getItem('cp_token');
       if (!token) return;
       try {
-        const { username } = await me(token);
+        const { username, name, role } = await me(token);
         if (!active) return;
-        const restored = { token, username };
+        const restored = { token, username, name, role };
         saveSession(restored);
         setAuth(restored);
       } catch (error) {
@@ -116,6 +123,14 @@ export default function App() {
     });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!admin || !groupId) {
+      setProposals([]);
+      return;
+    }
+    listProposals(groupId, auth.token).then((result) => setProposals(result.proposals)).catch(() => {});
+  }, [admin, groupId, auth?.token]);
 
   function report(tone, message, detail) {
     setStatus({ tone, message, detail });
@@ -231,8 +246,8 @@ export default function App() {
       const detail = joinPath(path);
       setHighlightPath(path);
       setHow({
-        operation: 'Summary path', algorithm: 'getAllPaths(): DFS, copy the path at every leaf, then backtrack',
-        rows: [[`Path ${index + 1} of ${treeState.paths.length}`, detail]], cost: [['Time', 'O(N + P)'], ['Space', 'O(H) + output']],
+        operation: 'Summary Path', algorithm: 'getAllPaths(): DFS, copy the path at every leaf, then backtrack',
+        rows: [[`Path ${index + 1} Of ${treeState.paths.length}`, detail]], cost: [['Time', 'O(N + P)'], ['Space', 'O(H) + output']],
       });
       report('success', messages.PATH, detail);
     });
@@ -353,7 +368,7 @@ export default function App() {
       applyGroup(state);
       closeDialog();
       setHow({
-        operation: 'New group',
+        operation: 'New Group',
         algorithm: 'buildGroup(): addNode() per row on a new tree (DFS duplicate + parent checks), then saved in one transaction',
         rows: [['Group', state.group.name], ['Nodes', state.totalNodes]],
         cost: [['Time', 'R rows × O(N)'], ['Space', 'O(N)']],
@@ -395,12 +410,18 @@ export default function App() {
       report('error', error.message);
       return;
     }
+    if (result.pending) {
+      setAdd({ ...EMPTY_ADD, parentName: values.parentName });
+      setAddMoreOpen(false);
+      report('success', messages.PROPOSED);
+      return;
+    }
     setTreeState(result);
     setSelection(null);
     setHighlightPath(result.path);
     setHow({
       operation: 'Add Node', algorithm: 'DFS duplicate check → DFS parent search → push into parent.children',
-      rows: [['New node', result.node.name], ['Parent', result.path.at(-2).name]], cost: DFS_COST,
+      rows: [['New Node', result.node.name], ['Parent', result.path.at(-2).name]], cost: DFS_COST,
     });
     setAdd({ ...EMPTY_ADD, parentName: result.node.name });
     setAddMoreOpen(false);
@@ -419,6 +440,20 @@ export default function App() {
     }
     const resume = (token) => performAdd(token, add, trigger);
     if (requireSession(trigger, resume)) run(() => resume(auth.token));
+  }
+
+  function decide(proposalId, approve) {
+    run(async () => {
+      try {
+        const result = await (approve ? approveProposal : rejectProposal)(groupId, proposalId, auth.token);
+        setProposals(result.proposals);
+        if (!approve) return report('success', messages.REJECTED);
+        setTreeState(result);
+        await confirmMutation(messages.APPROVED, result.node.name);
+      } catch (error) {
+        report('error', error.message);
+      }
+    });
   }
 
   function openEdit(trigger, draft) {
@@ -458,7 +493,7 @@ export default function App() {
       }
       setHow({
         operation: 'Edit', algorithm,
-        rows: renamed ? [['Old → new', `${originalName} → ${result.node.name}`]] : [['Character', result.node.name]], cost: DFS_COST,
+        rows: renamed ? [['Old → New', `${originalName} → ${result.node.name}`]] : [['Character', result.node.name]], cost: DFS_COST,
       });
       await confirmMutation(messages.UPDATED, result.node.name);
       closeDialog();
@@ -497,7 +532,7 @@ export default function App() {
       setAdd((values) => ({ ...values, parentName: values.parentName === result.deleted.name ? '' : values.parentName }));
       setHow({
         operation: 'Delete Node', algorithm: 'DFS path to the node → root, leaf and size checks → remove from parent.children',
-        rows: [['Deleted', result.deleted.name], ['Nodes now', result.totalNodes]], cost: DFS_COST,
+        rows: [['Deleted', result.deleted.name], ['Nodes Now', result.totalNodes]], cost: DFS_COST,
       });
     });
   }
@@ -506,7 +541,7 @@ export default function App() {
 
   return (
     <div className="workspace">
-      <Header groups={groups} groupId={groupId} groupName={groupName} onGroupChange={switchGroup} onNewGroup={newGroup}
+      <Header groups={groups} groupId={groupId} groupName={groupName} onGroupChange={switchGroup} onNewGroup={admin ? newGroup : null}
         searchText={searchText} onSearchChange={setSearchText} onSearch={submitSearch} onChoose={clickNode}
         onSuggestions={showSuggestions} auth={auth}
         onOpenAuth={openAuth} onLogout={signOut} busy={busy} ready={Boolean(treeState)} />
@@ -515,8 +550,8 @@ export default function App() {
           <section className="card tree-card" aria-labelledby="tree-heading" aria-busy={!treeState && busy}>
             <div className="card-heading tree-card__heading">
               <div>
-                <h2 id="tree-heading">{groupName ? `${groupName} tree` : 'Character tree'}</h2>
-                {treeState && <p className="tree-card__count muted">Total nodes <strong>{treeState.totalNodes}</strong> · minimum {treeState.minNodes}</p>}
+                <h2 id="tree-heading">{groupName ? `${groupName} Tree` : 'Character Tree'}</h2>
+                {treeState && <p className="tree-card__count muted">Total Nodes <strong>{treeState.totalNodes}</strong> · Minimum {treeState.minNodes}</p>}
               </div>
               <ul className="tree-legend" aria-label="Tree legend">
                 <li><span className="legend-icon legend-icon--root" />Group</li>
@@ -537,9 +572,10 @@ export default function App() {
           <HowItWorks how={how} open={howOpen} onToggle={toggleHow} />
         </div>
         <aside className="workspace-aside" aria-label="Character details and editing">
-          <ProfilePanel selection={selection} treeState={treeState} onShowPath={showPath} onEdit={clickEdit} onDelete={clickDelete} busy={busy} />
+          <ProfilePanel selection={selection} treeState={treeState} onShowPath={showPath} onEdit={clickEdit} onDelete={clickDelete} canManage={admin} busy={busy} />
+          {admin && <PendingPanel proposals={proposals} onApprove={(id) => decide(id, true)} onReject={(id) => decide(id, false)} busy={busy} />}
           <AddForm tree={treeState?.tree} values={add} onChange={changeAdd} onSubmit={submitAdd} moreOpen={addMoreOpen}
-            onToggleMore={() => setAddMoreOpen(!addMoreOpen)} fieldErrors={addErrors} signedIn={Boolean(auth)} busy={busy} />
+            onToggleMore={() => setAddMoreOpen(!addMoreOpen)} fieldErrors={addErrors} signedIn={Boolean(auth)} admin={admin} busy={busy} />
         </aside>
       </main>
       <StatusBar status={status} />
