@@ -8,9 +8,9 @@ import StackBadge from './StackBadge.jsx';
 // until the very end of the stack page.
 export const STEPS = [
   ['', 'Information'],
-  ['synopsis', 'Synopsis'],
-  ['characters', 'Characters'],
-  ['summary', 'Summary'],
+  ['/synopsis', 'Synopsis'],
+  ['/characters', 'Characters'],
+  ['/summary', 'Summary'],
 ];
 
 export const stepPath = (id, i) => `/comics/${id}${STEPS[i][0]}`;
