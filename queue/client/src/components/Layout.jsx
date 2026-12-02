@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Logo from './Logo.jsx';
+import Avatar from './Avatar.jsx';
 
 const icon = (d) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -14,8 +15,6 @@ const ICONS = {
   queues: icon('M4 6h16M4 12h16M4 18h10'),
   order: icon('M12 5v14M5 12h14'),
 };
-
-const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 
 const NAV = {
   admin: [
@@ -46,13 +45,13 @@ export default function Layout() {
           ))}
         </nav>
         <div className="sidebar-footer">
-          <div className="user-chip">
-            <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>
+          <NavLink className="user-chip" to="/profile" title="Profile">
+            <Avatar name={user.fullName} />
             <div>
               <div>{user.fullName}</div>
               <div className="role">{user.role}</div>
             </div>
-          </div>
+          </NavLink>
           <button className="btn btn-secondary" onClick={logout}>Log out</button>
         </div>
       </aside>

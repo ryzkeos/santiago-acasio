@@ -106,3 +106,19 @@ describe('requireRole', () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe('PATCH /api/auth/me', () => {
+  it('updates the profile and requires the current password to change it', async () => {
+    resetDb();
+    const token = await loginAs(request, app, 'clerk', 'clerk123');
+    const patch = (body) => request(app).patch('/api/auth/me').set('Authorization', `Bearer ${token}`).send(body);
+
+    const bad = await patch({ fullName: 'A', username: 'clerk', currentPassword: 'x', newPassword: 'secret9' });
+    expect(bad.status).toBe(400);
+    expect((await patch({ fullName: 'A', username: 'admin' })).status).toBe(409);
+
+    const ok = await patch({ fullName: 'New Name', username: 'desk', currentPassword: 'clerk123', newPassword: 'secret9' });
+    expect(ok.body.user).toMatchObject({ fullName: 'New Name', username: 'desk' });
+    expect(await loginAs(request, app, 'desk', 'secret9')).toBeTruthy();
+  });
+});
