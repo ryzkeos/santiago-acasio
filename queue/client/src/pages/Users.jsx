@@ -19,10 +19,10 @@ function ResetPassword({ user, onDone }) {
     }
   }
 
-  if (!open) return <button className="btn btn-secondary btn-sm" onClick={() => setOpen(true)}>Reset password</button>;
+  if (!open) return <button className="btn btn-secondary btn-sm" onClick={() => setOpen(true)}>Reset Password</button>;
   return (
     <span className="row-actions">
-      <label className="label" htmlFor={`pw-${user.id}`} style={{ margin: 0 }}>New password</label>
+      <label className="label" htmlFor={`pw-${user.id}`} style={{ margin: 0 }}>New Password</label>
       <input id={`pw-${user.id}`} className="input input-sm" style={{ width: 130 }} type="password"
         value={password} onChange={(e) => setPassword(e.target.value)} />
       <button className="btn btn-primary btn-sm" onClick={save}>Save</button>
@@ -77,22 +77,22 @@ export default function Users() {
       </div>
 
       <form className="card stack" onSubmit={add}>
-        <h2>Add clerk</h2>
+        <h2>Add Clerk</h2>
         <div className="form-grid">
           <div>
             <label className="label" htmlFor="u-username">Username</label>
             <input id="u-username" className="input" value={form.username} onChange={set('username')} required />
           </div>
           <div>
-            <label className="label" htmlFor="u-fullName">Full name</label>
+            <label className="label" htmlFor="u-fullName">Full Name</label>
             <input id="u-fullName" className="input" value={form.fullName} onChange={set('fullName')} required />
           </div>
           <div>
-            <label className="label" htmlFor="u-password">Password (min 6)</label>
+            <label className="label" htmlFor="u-password">Password (Min 6)</label>
             <input id="u-password" className="input" type="password" value={form.password} onChange={set('password')} required minLength={6} />
           </div>
         </div>
-        <div><button className="btn btn-primary">Add clerk</button></div>
+        <div><button className="btn btn-primary">Add Clerk</button></div>
       </form>
 
       {error && <p className="error" role="alert">{error}</p>}

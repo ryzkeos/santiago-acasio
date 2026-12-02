@@ -40,19 +40,19 @@ function ProductForm({ product, onSaved, onCancel }) {
 
   return (
     <form className="card stack" onSubmit={submit}>
-      <h2>{editing ? `Edit ${product.title}` : 'Add product'}</h2>
+      <h2>{editing ? `Edit ${product.title}` : 'Add Product'}</h2>
       <div className="form-grid">
         {field('title', 'Title', { required: true })}
-        {field('issueNumber', 'Issue number', { required: true })}
+        {field('issueNumber', 'Issue Number', { required: true })}
         {field('publisher', 'Publisher', { required: true })}
         {field('condition', 'Condition', { required: true })}
         {field('price', 'Price (USD)', { type: 'number', min: '0', step: '0.01', required: true })}
-        {!editing && field('stock', 'Starting stock', { type: 'number', min: '0', step: '1', required: true })}
-        {field('coverUrl', 'Cover URL (optional)', { type: 'url' })}
+        {!editing && field('stock', 'Starting Stock', { type: 'number', min: '0', step: '1', required: true })}
+        {field('coverUrl', 'Cover URL (Optional)', { type: 'url' })}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="row-actions">
-        <button className="btn btn-primary">{editing ? 'Save changes' : 'Add product'}</button>
+        <button className="btn btn-primary">{editing ? 'Save Changes' : 'Add Product'}</button>
         <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
       </div>
     </form>
@@ -115,14 +115,14 @@ export default function Products() {
           <h1>Products</h1>
           <p className="muted">{isAdmin ? 'Manage the catalogue, prices and stock.' : 'Browse the catalogue.'}</p>
         </div>
-        {isAdmin && <button className="btn btn-primary" onClick={() => setForm('new')}>Add product</button>}
+        {isAdmin && <button className="btn btn-primary" onClick={() => setForm('new')}>Add Product</button>}
       </div>
 
       {form && <ProductForm key={form === 'new' ? 'new' : form.id} product={form === 'new' ? null : form} onSaved={saved} onCancel={() => setForm(null)} />}
 
       <div className="toolbar">
         <div>
-          <label className="label" htmlFor="search">Search title or publisher</label>
+          <label className="label" htmlFor="search">Search Title or Publisher</label>
           <input id="search" className="input" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 280 }} />
         </div>
       </div>
@@ -144,7 +144,7 @@ export default function Products() {
               <td>{p.publisher}</td>
               <td>{p.condition}</td>
               <td>{formatMoney(p.priceCents)}</td>
-              <td>{p.stock === 0 ? <span className="pill pill-danger">Out of stock</span> : p.stock}</td>
+              <td>{p.stock === 0 ? <span className="pill pill-danger">Out of Stock</span> : p.stock}</td>
               {isAdmin && (
                 <td>
                   <div className="row-actions">
@@ -156,7 +156,7 @@ export default function Products() {
             </tr>
           ))}
           {products.length === 0 && (
-            <tr><td colSpan={isAdmin ? 8 : 7} className="muted">No products found.</td></tr>
+            <tr><td colSpan={isAdmin ? 8 : 7} className="muted">No Products Found</td></tr>
           )}
         </tbody>
       </table>

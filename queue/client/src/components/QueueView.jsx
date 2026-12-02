@@ -46,7 +46,7 @@ export default function QueueView({ title, queue, actionLabel, onAction, canAct,
             <div className="queue-strip">
               {items.map((order, i) => (
                 <div className="queue-cell" key={order.id}>
-                  <div className="queue-tag">{i === 0 && 'FRONT (head)'}</div>
+                  <div className="queue-tag">{i === 0 && 'Front (Head)'}</div>
                   <div className="queue-row">
                     <div className={`queue-node${i === 0 ? ' queue-node-front' : ''}`}>
                       <strong>{order.orderNo}</strong>
@@ -74,7 +74,7 @@ export default function QueueView({ title, queue, actionLabel, onAction, canAct,
                   <td>{o.itemCount}</td>
                   <td>{formatMoney(o.totalCents)}</td>
                   <td>{o[timeField] ? o[timeField].slice(0, 19) : '—'}</td>
-                  <td><span className={`pill ${i === 0 ? 'pill-accent' : ''}`}>{i === 0 ? 'Next up' : 'Waiting'}</span></td>
+                  <td><span className={`pill ${i === 0 ? 'pill-accent' : ''}`}>{i === 0 ? 'Next Up' : 'Waiting'}</span></td>
                 </tr>
               ))}
             </tbody>

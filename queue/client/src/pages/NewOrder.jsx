@@ -76,7 +76,7 @@ export default function NewOrder() {
             <input id="c-phone" className="input" value={customer.phone} onChange={setField('phone')} required />
           </div>
           <div>
-            <label className="label" htmlFor="c-email">Email (optional)</label>
+            <label className="label" htmlFor="c-email">Email (Optional)</label>
             <input id="c-email" className="input" type="email" value={customer.email} onChange={setField('email')} />
           </div>
         </div>
@@ -85,7 +85,7 @@ export default function NewOrder() {
       <div className="card stack">
         <h2>Items</h2>
         <div>
-          <label className="label" htmlFor="picker-search">Find a comic</label>
+          <label className="label" htmlFor="picker-search">Find a Comic</label>
           <input id="picker-search" className="input" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
         </div>
         <ul className="picker">
@@ -94,17 +94,17 @@ export default function NewOrder() {
               <CoverImage product={p} />
               <div className="picker-info">
                 <strong>{p.title} #{p.issueNumber}</strong>
-                <span className="muted">{formatMoney(p.priceCents)} · {p.stock} in stock</span>
+                <span className="muted">{formatMoney(p.priceCents)} · {p.stock} In Stock</span>
               </div>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => add(p)}>Add</button>
             </li>
           ))}
-          {available.length === 0 && <li className="muted">No matching products in stock.</li>}
+          {available.length === 0 && <li className="muted">No Matching Products in Stock</li>}
         </ul>
 
         <table className="table">
           <thead>
-            <tr><th>Item</th><th>Unit price</th><th>Qty</th><th>Line total</th><th /></tr>
+            <tr><th>Item</th><th>Unit Price</th><th>Qty</th><th>Line Total</th><th /></tr>
           </thead>
           <tbody>
             {cart.map(({ product, quantity }) => (
@@ -120,14 +120,14 @@ export default function NewOrder() {
                 <td><button type="button" className="btn btn-secondary btn-sm" onClick={() => remove(product.id)}>Remove</button></td>
               </tr>
             ))}
-            {cart.length === 0 && <tr><td colSpan="5" className="muted">No items yet.</td></tr>}
+            {cart.length === 0 && <tr><td colSpan="5" className="muted">No Items Yet</td></tr>}
           </tbody>
         </table>
         <div className="cart-total"><span className="muted">Total</span> <strong>{formatMoney(total)}</strong></div>
       </div>
 
       {message && <p className={message.kind === 'error' ? 'error' : 'success'} role="status">{message.text}</p>}
-      <button className="btn btn-primary" disabled={!valid || busy}>Add to On Process queue</button>
+      <button className="btn btn-primary" disabled={!valid || busy}>Add to On Process Queue</button>
     </form>
   );
 }

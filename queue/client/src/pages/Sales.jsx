@@ -48,7 +48,7 @@ export default function Sales() {
 
       <table className="table">
         <thead>
-          <tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Clerk</th><th>Sold at</th></tr>
+          <tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Clerk</th><th>Sold At</th></tr>
         </thead>
         <tbody>
           {data.sales.map((s) => (
@@ -65,7 +65,7 @@ export default function Sales() {
               <td>{s.soldAt.slice(0, 16)}</td>
             </tr>
           ))}
-          {data.sales.length === 0 && <tr><td colSpan="6" className="muted">No sales yet.</td></tr>}
+          {data.sales.length === 0 && <tr><td colSpan="6" className="muted">No Sales Yet</td></tr>}
         </tbody>
       </table>
     </>

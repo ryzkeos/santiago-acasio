@@ -51,16 +51,16 @@ export default function Queues() {
         </div>
         {canAct && (
           <button className="btn btn-primary" onClick={serveNext} disabled={!canServe}>
-            Serve next order
+            Serve Next Order
           </button>
         )}
       </div>
       {message && (
         <p className={message.kind === 'error' ? 'error' : 'success'} role="status">{message.text}</p>
       )}
-      <QueueView title="On Process" queue={queues.onProcess} actionLabel="Process next order"
+      <QueueView title="On Process" queue={queues.onProcess} actionLabel="Process Next Order"
         onAction={processNext} canAct={canAct} timeField="createdAt" />
-      <QueueView title="Claim" queue={queues.claim} actionLabel="Claim next order"
+      <QueueView title="Claim" queue={queues.claim} actionLabel="Claim Next Order"
         onAction={claimNext} canAct={canAct} timeField="processedAt" />
     </>
   );

@@ -29,7 +29,7 @@ export default function Login() {
   return (
     <div className="login-wrap">
       <section className="login-hero halftone">
-        <Logo tagline="Staff sales desk" />
+        <Logo tagline="Staff Sales Desk" />
         <div className="stack">
           <h2 className="login-hero-title">Every order, <span>first come, first served.</span></h2>
           <p>Ring up orders, move them through processing and pickup in arrival order, and keep stock and sales in step.</p>
@@ -37,7 +37,7 @@ export default function Login() {
       </section>
       <div className="login-side">
       <form className="card login-card stack" onSubmit={submit}>
-        <h1>Sign in</h1>
+        <h1>Sign In</h1>
         <p className="muted">Use your staff username and password.</p>
         <div>
           <label className="label" htmlFor="username">Username</label>
@@ -50,7 +50,7 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)} required />
         </div>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button className="btn btn-primary" disabled={busy}>{busy ? 'Signing In…' : 'Sign In'}</button>
       </form>
       </div>
     </div>
