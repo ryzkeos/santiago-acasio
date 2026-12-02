@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useOutletContext, useParams } from 'react-router
 import { adminApi, api } from '../../api/client.js';
 import StackBadge from '../../components/StackBadge.jsx';
 import StepList from '../../components/StepList.jsx';
-import { input } from './Login.jsx';
+import { input } from '../../components/inputStyles.js';
 
 const button = 'h-10 rounded-[10px] px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40';
 
@@ -13,9 +13,9 @@ const KINDS = {
     title: 'Comics', one: 'comic',
     fields: [
       ['title', 'Title', 'text'], ['author', 'Author', 'text'], ['publisher', 'Publisher', 'text'],
-      ['release_year', 'Release year', 'number'], ['genre_id', 'Genre', 'genres'],
+      ['release_year', 'Release Year', 'number'], ['genre_id', 'Genre', 'genres'],
       ['category_id', 'Category', 'categories'], ['cover', 'Cover image (JPG or PNG, max 2 MB)', 'file'],
-      ['description', 'Description', 'textarea'],
+      ['description', 'Description', 'textarea'], ['story', 'Full Summary', 'textarea'],
     ],
     label: (c) => c.title,
     sub: (c, names) => `${c.author} · ${names.genres.get(c.genre_id) ?? '?'} · ${names.categories.get(c.category_id) ?? '?'} · ${c.release_year}`,
@@ -26,8 +26,59 @@ const KINDS = {
     title: 'Admins', one: 'admin', noEdit: true,
     fields: [['username', 'Username', 'text'], ['password', 'Password', 'password']],
     label: (a) => a.username,
+    sub: (a) => (a.role === 'admin' ? 'Admin' : 'Reader'),
   },
 };
+
+// Import files: JSON ([...] or { comics: [...] }) or CSV with a header row.
+// Columns: title, author, publisher, genre, category, release_year, description, story.
+const ALIASES = { year: 'release_year', 'release year': 'release_year', synopsis: 'description', summary: 'story' };
+
+function parseCsv(textValue) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < textValue.length; i += 1) {
+    const ch = textValue[i];
+    if (quoted) {
+      if (ch === '"' && textValue[i + 1] === '"') { cell += '"'; i += 1; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && textValue[i + 1] === '\n') i += 1;
+      row.push(cell); cell = '';
+      if (row.some((c) => c.trim())) rows.push(row);
+      row = [];
+    } else cell += ch;
+  }
+  row.push(cell);
+  if (row.some((c) => c.trim())) rows.push(row);
+  const [head = [], ...body] = rows;
+  const keys = head.map((h) => { const k = h.trim().toLowerCase(); return ALIASES[k] ?? k.replace(/\s+/g, '_'); });
+  return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])));
+}
+
+function readImportFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Couldn't read that file."));
+    reader.onload = () => {
+      try {
+        const raw = String(reader.result);
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const data = JSON.parse(raw);
+          resolve(Array.isArray(data) ? data : data.comics);
+        } else resolve(parseCsv(raw));
+      } catch {
+        reject(new Error('That file is not valid JSON or CSV.'));
+      }
+    };
+    reader.readAsText(file);
+  });
+}
 
 const empty = (fields) => Object.fromEntries(fields.map(([key]) => [key, '']));
 
@@ -117,7 +168,7 @@ export default function ManageList() {
   const [steps, setSteps] = useState(null); // steps of the last temp-stack remove/edit (M6)
 
   const fail = (err) => {
-    if (err.status === 401) return navigate('/admin/login', { replace: true });
+    if (err.status === 401) return navigate('/login?role=admin', { replace: true });
     setMessage({ tone: 'error', text: err.message });
   };
 
@@ -158,6 +209,28 @@ export default function ManageList() {
   const push = (values) => run(() => adminApi.push(kind, values), `Pushed "${config.label(values)}" onto the top.`);
   const edit = (item) => (values) => run(() => adminApi.update(kind, item.id, values), `Updated "${config.label(values)}" in place.`);
 
+  const importFile = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const rows = await readImportFile(file);
+      const res = await adminApi.importComics(rows);
+      const detail = res.errors.slice(0, 3).map((x) => `row ${x.row}: ${x.error}`).join('; ');
+      setForm(null);
+      setSteps(null);
+      setMessage({
+        tone: res.skipped ? 'warn' : 'ok',
+        text: `Imported ${res.imported} comic${res.imported === 1 ? '' : 's'}${res.skipped ? `, skipped ${res.skipped}${detail ? ` (${detail})` : ''}` : ''}.`,
+      });
+      await load();
+      api.genres().then((genres) => setOptions((o) => ({ ...o, genres })), () => {});
+      api.categories().then((categories) => setOptions((o) => ({ ...o, categories })), () => {});
+    } catch (err) {
+      fail(err);
+    }
+  };
+
   const pop = () => {
     const top = items[0];
     if (top && confirm(`Pop the top ${config.one}, "${config.label(top)}"?`)) {
@@ -184,7 +257,18 @@ export default function ManageList() {
         <button type="button" onClick={pop} disabled={!items.length} className={`${button} bg-surface text-danger`}>
           Pop top
         </button>
+        {kind === 'comics' && (
+          <label className={`${button} flex cursor-pointer items-center bg-surface focus-within:outline-2 focus-within:outline-accent`}>
+            Import CSV Or JSON
+            <input type="file" accept=".csv,.json,text/csv,application/json" onChange={importFile} className="sr-only" />
+          </label>
+        )}
       </div>
+      {kind === 'comics' && (
+        <p className="mt-2 text-xs text-muted">
+          Import columns: title, author, publisher, genre, category, release_year, description, story. New genres and categories are created.
+        </p>
+      )}
 
       {message && <p role="status" className={`mt-4 rounded-[10px] px-4 py-3 text-sm ${tone[message.tone]}`}>{message.text}</p>}
 

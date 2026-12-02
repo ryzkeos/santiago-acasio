@@ -31,7 +31,7 @@ export function AdminSidebar() {
 export default function AdminHeader({ me, onLogout }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-[18px] sm:flex-nowrap sm:gap-4 sm:px-10">
-      <Link to={me ? '/admin/comics' : '/admin/login'} className={brandCell}>
+      <Link to={'/admin/comics'} className={brandCell}>
         <Logo />
       </Link>
 

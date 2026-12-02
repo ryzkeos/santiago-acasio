@@ -23,14 +23,21 @@ export const api = {
   categories: () => get('/categories'),
 };
 
+// Accounts: readers and admins share one login. role = 'user' | 'admin'.
+export const authApi = {
+  login: (username, password, role) => request('POST', '/auth/login', { username, password, role }),
+  register: (username, password) => request('POST', '/auth/register', { username, password }),
+  logout: () => request('POST', '/auth/logout'),
+  me: () => get('/auth/me'),
+};
+
 // Admin API. kind = comics | genres | categories | admins.
 export const adminApi = {
-  login: (username, password) => request('POST', '/admin/login', { username, password }),
-  logout: () => request('POST', '/admin/logout'),
   me: () => get('/admin/me'),
   list: (kind) => get(`/admin/${kind}`),
   push: (kind, fields) => request('POST', `/admin/${kind}`, fields),
   pop: (kind) => request('DELETE', `/admin/${kind}/top`),
   remove: (kind, id) => request('DELETE', `/admin/${kind}/${id}`),
   update: (kind, id, fields) => request('PUT', `/admin/${kind}/${id}`, fields),
+  importComics: (comics) => request('POST', '/admin/import', { comics }),
 };

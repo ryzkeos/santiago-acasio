@@ -4,6 +4,7 @@ import AdminRoute from './components/AdminRoute.jsx';
 import Logo, { brandCell } from './components/Logo.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import { useStacks } from './context/StackContext.jsx';
+import { useAuth } from './context/AuthContext.jsx';
 import Catalog from './pages/user/Catalog.jsx';
 import ComicDetails from './pages/user/ComicDetails.jsx';
 import ComicStory from './pages/user/ComicStory.jsx';
@@ -22,7 +23,7 @@ import Timeline from './pages/user/Timeline.jsx';
 import StackView from './pages/user/StackView.jsx';
 import Finished from './pages/user/Finished.jsx';
 import ReadingPile from './pages/user/ReadingPile.jsx';
-import Login from './pages/admin/Login.jsx';
+import Login from './pages/auth/Login.jsx';
 import ManageList from './pages/admin/ManageList.jsx';
 
 // Header search writes ?q= into the catalog URL, so it works from any page.
@@ -64,6 +65,7 @@ function SearchBox() {
 // User header: logo, search, theme, reading pile. Admin pages use AdminHeader instead.
 function UserHeader() {
   const { pile, finished } = useStacks();
+  const { me, logout } = useAuth();
   const { pathname } = useLocation();
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-[18px] sm:flex-nowrap sm:gap-5 sm:px-10">
@@ -92,6 +94,29 @@ function UserHeader() {
           <span className="rounded-[6px] bg-bg px-1.5 py-px text-xs font-extrabold text-text">{finished.count()}</span>
         )}
       </Link>
+      {me === null && (
+        <Link to="/login" className="flex h-11 shrink-0 items-center rounded-[10px] border border-border px-4 text-sm font-bold hover:bg-surface">
+          Log In
+        </Link>
+      )}
+      {me && (
+        <>
+          {me.role === 'admin' && (
+            <Link to="/admin/comics" className="flex h-11 shrink-0 items-center rounded-[10px] border border-border px-4 text-sm font-bold hover:bg-surface">
+              Admin
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={logout}
+            title={`Signed in as ${me.username}`}
+            className="flex h-11 max-w-40 shrink-0 items-center gap-2 rounded-[10px] border border-border px-4 text-sm font-bold hover:bg-surface"
+          >
+            <span className="truncate">{me.username}</span>
+            <span className="text-muted">· Log Out</span>
+          </button>
+        </>
+      )}
     </header>
   );
 }
@@ -99,12 +124,14 @@ function UserHeader() {
 export default function App() {
   const { pathname } = useLocation();
   const admin = pathname.startsWith('/admin');
+  const login = pathname === '/login';
+  const bare = admin || login; // these pages bring their own header
   return (
     // App shell: the header stays put and only the area under it scrolls. User pages scroll in this
     // wrapper (the catalog splits it into two scroll areas on desktop); admin pages bring their own header.
     <div className="flex h-dvh flex-col">
-      {!admin && <UserHeader />}
-      {!admin && <Breadcrumbs />}
+      {!bare && <UserHeader />}
+      {!bare && <Breadcrumbs />}
       <div className={admin ? 'flex min-h-0 flex-1 flex-col' : 'min-h-0 flex-1 overflow-y-auto'}>
         <Routes>
           <Route path="/" element={<Catalog />} />
@@ -124,7 +151,8 @@ export default function App() {
           <Route path="/stack" element={<StackView />} />
           <Route path="/finished" element={<Finished />} />
           <Route path="/pile" element={<ReadingPile />} />
-          <Route path="/admin/login" element={<Login />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/admin/login" element={<Navigate to="/login?role=admin" replace />} />
           <Route path="/admin" element={<AdminRoute />}>
             <Route index element={<Navigate to="comics" replace />} />
             <Route path=":kind" element={<ManageList />} />

@@ -32,3 +32,12 @@ That folder is not in git (the covers are publisher artwork), so on a fresh clon
 show pastel blocks. To get the real seed covers, put them in `server/uploads/seed/` named after
 the title: `akira.jpg`, `watchmen.jpg`, `berserk.jpg`, `ultimate-spider-man.jpg`, `one-piece.jpg`,
 `the-spirit.jpg`, `saga.jpg`, `lore-olympus.jpg`, `solo-leveling.jpg`, `spy-x-family.jpg`.
+
+## Accounts and roles
+
+One login page at `/login` serves two roles:
+
+- **Reader**: signs up from the page (username, 6+ character password), sees the catalog with a name and Log Out in the header.
+- **Admin**: the seeded `SEED_ADMIN_USERNAME` account, or one made on the Admins page. Opens `/admin` to edit comics (including the full summary), genres and categories.
+
+Admins can import comics from a CSV or JSON file on the Comics page. Columns: `title, author, publisher, genre, category, release_year, description, story`. New genres and categories are created, repeated titles and bad rows are skipped and reported.

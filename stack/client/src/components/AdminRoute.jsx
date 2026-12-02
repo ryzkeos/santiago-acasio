@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { adminApi } from '../api/client.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import AdminHeader, { AdminSidebar } from './AdminHeader.jsx';
 
 // Guards /admin/*: no session → login page (T-14). Otherwise shows the admin header, sidebar + the page.
@@ -8,17 +9,18 @@ export default function AdminRoute() {
   const [me, setMe] = useState(undefined); // undefined = checking, null = not logged in
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { logout: signOut } = useAuth();
 
   useEffect(() => {
     adminApi.me().then(setMe, () => setMe(null));
   }, [pathname]);
 
   if (me === undefined) return null;
-  if (me === null) return <Navigate to="/admin/login" replace />;
+  if (me === null) return <Navigate to="/login?role=admin" state={{ from: pathname }} replace />;
 
   const logout = async () => {
-    await adminApi.logout().catch(() => {});
-    navigate('/admin/login', { replace: true });
+    await signOut();
+    navigate('/login?role=admin', { replace: true });
   };
 
   return (
