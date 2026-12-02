@@ -52,7 +52,7 @@ export default function Layout() {
               <div className="role">{user.role}</div>
             </div>
           </NavLink>
-          <button className="btn btn-secondary" onClick={logout}>Log out</button>
+          <button className="btn btn-secondary" onClick={logout}>Log Out</button>
         </div>
       </aside>
       <main className="main">
