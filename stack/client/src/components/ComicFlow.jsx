@@ -101,21 +101,21 @@ export function FlowNav({ id, step, prev, next, total }) {
       ? { to: stepPath(next.id, 0), label: next.title }
       : { to: '/stack', label: 'End of Stack' };
 
-  const cls = 'flex min-w-0 flex-1 flex-col rounded-[12px] border border-border bg-raised px-4 py-3 hover:bg-active hover:text-accent';
+  const cls = 'flex min-w-0 max-w-[48%] shrink flex-col rounded-[12px] border border-border bg-raised px-4 py-3 hover:bg-active hover:text-accent';
   return (
-    <nav className="mt-10 flex flex-wrap items-stretch gap-3 border-t border-border pt-6">
+    <nav className="mt-10 flex items-stretch justify-between gap-3 border-t border-border pt-6">
       <Link to={prevTarget.to} className={`${cls} items-start text-left`}>
         <span className="text-xs font-bold tracking-[1px] text-muted">← Previous</span>
-        <span className="mt-0.5 w-full truncate text-[15px] font-bold">{prevTarget.label}</span>
+        <span className="mt-0.5 max-w-full truncate text-[15px] font-bold">{prevTarget.label}</span>
       </Link>
-      <span className="hidden shrink-0 items-center self-center text-xs font-bold tracking-[1px] text-muted sm:flex">
+      <span className="hidden min-w-0 flex-1 items-center justify-center self-center truncate text-center text-xs font-bold tracking-[1px] text-muted sm:flex">
         {total ? `In The Stack · ${total} Comics` : ''}
       </span>
       <Link to={nextTarget.to} className={`${cls} items-end text-right`}>
         <span className="text-xs font-bold tracking-[1px] text-muted">
           {atEnd ? 'Finished The Flow · View' : 'Next'} →
         </span>
-        <span className="mt-0.5 w-full truncate text-[15px] font-bold">{nextTarget.label}</span>
+        <span className="mt-0.5 max-w-full truncate text-[15px] font-bold">{nextTarget.label}</span>
       </Link>
     </nav>
   );
