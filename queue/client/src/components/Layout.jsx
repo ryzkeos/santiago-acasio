@@ -46,7 +46,7 @@ export default function Layout() {
         </nav>
         <div className="sidebar-footer">
           <NavLink className="user-chip" to="/profile" title="Profile">
-            <Avatar name={user.fullName} />
+            <Avatar name={user.fullName} src={user.avatar} />
             <div>
               <div>{user.fullName}</div>
               <div className="role">{user.role}</div>

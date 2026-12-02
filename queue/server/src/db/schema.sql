@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   full_name     TEXT NOT NULL,
   role          TEXT NOT NULL CHECK (role IN ('admin','clerk')),
   active        INTEGER NOT NULL DEFAULT 1,
+  avatar        TEXT,
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

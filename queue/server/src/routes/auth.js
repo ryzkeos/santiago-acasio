@@ -26,7 +26,7 @@ authRouter.post('/login', (req, res) => {
   });
   res.json({
     token,
-    user: { id: row.id, username: row.username, fullName: row.full_name, role: row.role },
+    user: { id: row.id, username: row.username, fullName: row.full_name, role: row.role, avatar: row.avatar },
   });
 });
 
@@ -53,6 +53,17 @@ authRouter.patch('/me', requireAuth, (req, res) => {
   db.prepare('UPDATE users SET full_name = ?, username = ?, password_hash = COALESCE(?, password_hash) WHERE id = ?')
     .run(fullName, username, hash, req.user.id);
   res.json({ user: { ...req.user, fullName, username } });
+});
+
+const IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
+
+authRouter.patch('/me/avatar', requireAuth, (req, res) => {
+  const { avatar } = req.body || {};
+  if (avatar !== null && (typeof avatar !== 'string' || avatar.length > 90000 || !IMAGE.test(avatar))) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Photo must be a small PNG, JPG or WEBP image.');
+  }
+  db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(avatar, req.user.id);
+  res.json({ user: { ...req.user, avatar } });
 });
 
 authRouter.get('/me', requireAuth, (req, res) => {

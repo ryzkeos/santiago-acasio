@@ -21,6 +21,9 @@ db.pragma('foreign_keys = ON');
 /** Creates any missing tables. Safe to run repeatedly. */
 export function applySchema(database = db) {
   database.exec(schemaSql);
+  if (!database.pragma('table_info(users)').some((c) => c.name === 'avatar')) {
+    database.exec('ALTER TABLE users ADD COLUMN avatar TEXT');
+  }
 }
 
 applySchema();

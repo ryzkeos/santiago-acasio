@@ -30,12 +30,17 @@ export function AuthProvider({ children }) {
     setUser(res.user);
   }
 
+  async function updateAvatar(avatar) {
+    const res = await api.patch('/auth/me/avatar', { avatar });
+    setUser(res.user);
+  }
+
   function logout() {
     clearToken();
     setUser(null);
   }
 
-  return <AuthContext.Provider value={{ user, loading, login, logout, updateProfile }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, logout, updateProfile, updateAvatar }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

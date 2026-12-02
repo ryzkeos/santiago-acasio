@@ -20,11 +20,11 @@ export function requireAuth(req, res, next) {
 
   // Re-check the DB so deactivated users lose access immediately.
   const user = db
-    .prepare('SELECT id, username, full_name, role FROM users WHERE id = ? AND active = 1')
+    .prepare('SELECT id, username, full_name, role, avatar FROM users WHERE id = ? AND active = 1')
     .get(payload.sub);
   if (!user) return next(unauthenticated());
 
-  req.user = { id: user.id, username: user.username, fullName: user.full_name, role: user.role };
+  req.user = { id: user.id, username: user.username, fullName: user.full_name, role: user.role, avatar: user.avatar };
   next();
 }
 

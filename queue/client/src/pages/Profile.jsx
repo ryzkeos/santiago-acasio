@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import Avatar from '../components/Avatar.jsx';
+import PhotoUpload from '../components/PhotoUpload.jsx';
 
 export default function Profile() {
   const { user, updateProfile } = useAuth();
@@ -42,13 +42,7 @@ export default function Profile() {
         </div>
       </div>
 
-      <div className="card profile-head">
-        <Avatar name={user.fullName} large />
-        <div>
-          <h2>{user.fullName}</h2>
-          <span className="pill pill-accent">{user.role === 'admin' ? 'Admin' : 'Clerk'}</span>
-        </div>
-      </div>
+      <PhotoUpload />
 
       <form className="card stack" onSubmit={submit}>
         <h2>Account Details</h2>

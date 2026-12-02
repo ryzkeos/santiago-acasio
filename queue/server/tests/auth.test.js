@@ -24,6 +24,7 @@ describe('POST /api/auth/login', () => {
       username,
       fullName: expect.any(String),
       role,
+      avatar: null,
     });
     expect(JSON.stringify(res.body)).not.toMatch(/hash|\$2[aby]\$/);
   });
@@ -120,5 +121,20 @@ describe('PATCH /api/auth/me', () => {
     const ok = await patch({ fullName: 'New Name', username: 'desk', currentPassword: 'clerk123', newPassword: 'secret9' });
     expect(ok.body.user).toMatchObject({ fullName: 'New Name', username: 'desk' });
     expect(await loginAs(request, app, 'desk', 'secret9')).toBeTruthy();
+  });
+});
+
+describe('PATCH /api/auth/me/avatar', () => {
+  it('saves, returns and removes a photo, and rejects other input', async () => {
+    resetDb();
+    const token = await loginAs(request, app, 'clerk', 'clerk123');
+    const auth = { Authorization: `Bearer ${token}` };
+    const patch = (avatar) => request(app).patch('/api/auth/me/avatar').set(auth).send({ avatar });
+    const photo = 'data:image/jpeg;base64,AAAA';
+
+    expect((await patch('https://example.com/a.png')).status).toBe(400);
+    expect((await patch(photo)).status).toBe(200);
+    expect((await request(app).get('/api/auth/me').set(auth)).body.user.avatar).toBe(photo);
+    expect((await patch(null)).body.user.avatar).toBeNull();
   });
 });
