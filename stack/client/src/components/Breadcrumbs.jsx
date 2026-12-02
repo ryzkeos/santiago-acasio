@@ -49,7 +49,9 @@ export default function Breadcrumbs() {
   return <Trail trail={trail} />;
 }
 
-// The trail for a comic page: All Books › Title › Step.
+// The trail for a comic page: All Books › Title › every step walked so far › current step.
+// The walk accumulates in sessionStorage per comic: moving Information → Synopsis →
+// Characters APPENDS each step, and going back to an earlier step truncates the walk there.
 function ComicTrail({ base, id, step }) {
   const [comic, setComic] = useState(null);
   useEffect(() => {
@@ -58,11 +60,25 @@ function ComicTrail({ base, id, step }) {
     return () => { current = false; };
   }, [id]);
 
-  const root = { to: '/', label: 'All Books' };
-  const trail = comic
-    ? [root, { to: `/${base}/${id}`, label: comic.title }]
-    : [root];
-  if (step) trail.push({ label: STEP_LABELS[step] ?? step });
+  // The crumb for the page we're on right now.
+  const current = {
+    to: `/${base}/${id}${step ? `/${step}` : ''}`,
+    label: step ? (STEP_LABELS[step] ?? step) : 'Information',
+  };
+
+  // Merge it into this comic's walked trail.
+  const walk = (() => {
+    let saved = [];
+    try { saved = JSON.parse(sessionStorage.getItem(`trailWalk-${id}`)) ?? []; } catch { saved = []; }
+    const seenAt = saved.findIndex((c) => c.to === current.to);
+    const next = seenAt >= 0 ? saved.slice(0, seenAt + 1) : [...saved, current];
+    sessionStorage.setItem(`trailWalk-${id}`, JSON.stringify(next));
+    return next;
+  })();
+
+  const trail = [{ to: '/', label: 'All Books' }];
+  if (comic) trail.push({ to: `/${base}/${id}`, label: comic.title });
+  trail.push(...walk);
   return <Trail trail={trail} />;
 }
 

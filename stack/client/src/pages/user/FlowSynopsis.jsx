@@ -16,7 +16,7 @@ export default function FlowSynopsis() {
         </p>
         {comic?.story && (
           <p className="mt-6 max-w-prose border-l-2 border-accent pl-4 text-sm leading-relaxed text-muted">
-            Continue to Characters and the full Summary for the complete story.
+            The story continues — Characters and the full Summary are the next pages of the flow.
           </p>
         )}
       </div>
