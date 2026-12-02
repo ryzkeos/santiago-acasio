@@ -6,7 +6,7 @@ const TABLES = {
   comics: ['title', 'author', 'publisher', 'genre_id', 'category_id', 'release_year', 'description', 'story', 'characters', 'cover_image'],
   genres: ['name'],
   categories: ['name'],
-  admins: ['username', 'password_hash'],
+  admins: ['username', 'password_hash', 'role'],
 };
 
 function columnsOf(table) {

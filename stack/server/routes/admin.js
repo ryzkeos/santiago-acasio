@@ -62,6 +62,7 @@ const KINDS = {
     fields: (body) => ({
       username: requireText(body, 'username', 50, 'Username'),
       password: requireText(body, 'password', 200, 'Password'),
+      role: 'admin', // accounts made here manage the catalog; readers sign themselves up
     }),
     show: ({ password_hash, ...rest }) => rest,
     noEdit: true,
@@ -73,7 +74,9 @@ const show = (kind, item) => (KINDS[kind].show ? KINDS[kind].show(item) : item);
 // Removing yourself or the last admin is blocked (T-13).
 function guardAdminRemoval(req, id) {
   if (id === req.session.adminId) throw bad("You can't remove your own account", 409);
-  if (stacks.admins.size() <= 1) throw bad("You can't remove the last admin", 409);
+  const admins = findAll(stacks.admins, (a) => a.role === 'admin');
+  const target = findAll(stacks.admins, (a) => a.id === id)[0];
+  if (target?.role === 'admin' && admins.length <= 1) throw bad("You can't remove the last admin", 409);
 }
 
 // --- Login / logout (no session needed) ---
@@ -81,7 +84,7 @@ function guardAdminRemoval(req, id) {
 adminRouter.post('/login', async (req, res) => {
   const username = text(req.body?.username);
   const [admin] = findAll(stacks.admins, (a) => a.username === username);
-  const ok = admin && (await bcrypt.compare(String(req.body?.password ?? ''), admin.password_hash));
+  const ok = admin && admin.role === 'admin' && (await bcrypt.compare(String(req.body?.password ?? ''), admin.password_hash));
   if (!ok) return res.status(401).json({ error: 'Wrong username or password' });
   req.session.regenerate((err) => {
     if (err) return res.status(500).json({ error: 'Something went wrong' });
@@ -101,6 +104,46 @@ adminRouter.use(requireAdmin);
 adminRouter.get('/me', (req, res) => {
   const [me] = findAll(stacks.admins, (a) => a.id === req.session.adminId);
   res.json(show('admins', me));
+});
+
+// Bulk import: rows of comics, each with genre/category by name (made if new). Valid rows are
+// pushed in order; bad rows and repeated titles are reported back instead of stopping the import.
+const MAX_IMPORT = 500;
+const nameId = (stackName, kind, name) => {
+  const wanted = text(name);
+  if (!wanted) throw bad(`${kind} is required`);
+  const found = findAll(stacks[stackName], (x) => x.name.toLowerCase() === wanted.toLowerCase())[0];
+  if (found) return found.id;
+  const item = KINDS[stackName].fields({ name: wanted });
+  change(stackName, (stack) => stack.push(item));
+  return item.id ?? findAll(stacks[stackName], (x) => x.name === wanted)[0].id;
+};
+
+adminRouter.post('/import', (req, res) => {
+  const rows = req.body?.comics;
+  if (!Array.isArray(rows) || !rows.length) throw bad('Nothing to import');
+  if (rows.length > MAX_IMPORT) throw bad(`Import up to ${MAX_IMPORT} comics at a time`);
+  const errors = [];
+  let imported = 0;
+  rows.forEach((row, i) => {
+    try {
+      const body = {
+        ...row,
+        genre_id: nameId('genres', 'Genre', row.genre),
+        category_id: nameId('categories', 'Category', row.category),
+      };
+      delete body.cover; // covers are uploaded one by one, never through an import
+      const fields = KINDS.comics.fields(body, false);
+      if (findAll(stacks.comics, (c) => c.title.toLowerCase() === fields.title.toLowerCase()).length) {
+        throw bad('A comic with this title already exists');
+      }
+      change('comics', (stack) => stack.push({ ...fields }));
+      imported += 1;
+    } catch (err) {
+      errors.push({ row: i + 1, error: err.message });
+    }
+  });
+  res.json({ imported, skipped: errors.length, errors: errors.slice(0, 20) });
 });
 
 // Resolve :kind or 404.

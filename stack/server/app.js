@@ -2,6 +2,7 @@ import express from 'express';
 import session from 'express-session';
 import { publicRouter } from './routes/public.js';
 import { adminRouter } from './routes/admin.js';
+import { authRouter } from './routes/auth.js';
 import { UPLOAD_DIR } from './services/covers.js';
 
 // Express app without listen(), so tests can import it.
@@ -11,7 +12,7 @@ export const app = express();
 app.use(express.json({ limit: '3mb' }));
 app.use('/uploads', express.static(UPLOAD_DIR));
 
-// Admin session: httpOnly cookie, ends after 30 minutes without a request.
+// Account session (readers and admins): httpOnly cookie, ends after 30 minutes without a request.
 app.use(session({
   secret: process.env.SESSION_SECRET || 'dev-only-secret',
   resave: false,
@@ -25,6 +26,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api', publicRouter);
+app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 
 // Express 5 forwards errors from async handlers here.

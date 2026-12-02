@@ -12,5 +12,7 @@ export function openDb(file) {
   if (!columns.includes('cover_image')) db.exec('ALTER TABLE comics ADD COLUMN cover_image TEXT');
   if (!columns.includes('story')) db.exec('ALTER TABLE comics ADD COLUMN story TEXT');
   if (!columns.includes('characters')) db.exec('ALTER TABLE comics ADD COLUMN characters TEXT');
+  const accountColumns = db.prepare('PRAGMA table_info(admins)').all().map((c) => c.name);
+  if (!accountColumns.includes('role')) db.exec("ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'");
   return db;
 }

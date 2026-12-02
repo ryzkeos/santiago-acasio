@@ -79,7 +79,7 @@ export async function init(database, seedAdmin) {
   }
   if (stacks.admins.isEmpty() && seedAdmin?.username && seedAdmin?.password) {
     const password_hash = await bcrypt.hash(seedAdmin.password, 10);
-    seed('admins', [{ username: seedAdmin.username, password_hash }]);
+    seed('admins', [{ username: seedAdmin.username, password_hash, role: 'admin' }]);
   }
 }
 
