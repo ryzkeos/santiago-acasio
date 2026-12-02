@@ -15,6 +15,8 @@ const ICONS = {
   order: icon('M12 5v14M5 12h14'),
 };
 
+const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
 const NAV = {
   admin: [
     { to: '/products', label: 'Products', icon: ICONS.products },
@@ -44,7 +46,13 @@ export default function Layout() {
           ))}
         </nav>
         <div className="sidebar-footer">
-          <div>{user.fullName} · <span style={{ textTransform: "capitalize" }}>{user.role}</span></div>
+          <div className="user-chip">
+            <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>
+            <div>
+              <div>{user.fullName}</div>
+              <div className="role">{user.role}</div>
+            </div>
+          </div>
           <button className="btn btn-secondary" onClick={logout}>Log out</button>
         </div>
       </aside>
