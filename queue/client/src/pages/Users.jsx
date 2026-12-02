@@ -76,53 +76,57 @@ export default function Users() {
         </div>
       </div>
 
-      <form className="card stack" onSubmit={add}>
-        <h2>Add Clerk</h2>
-        <div className="form-grid">
-          <div>
-            <label className="label" htmlFor="u-username">Username</label>
-            <input id="u-username" className="input" value={form.username} onChange={set('username')} required />
-          </div>
-          <div>
-            <label className="label" htmlFor="u-fullName">Full Name</label>
-            <input id="u-fullName" className="input" value={form.fullName} onChange={set('fullName')} required />
-          </div>
-          <div>
-            <label className="label" htmlFor="u-password">Password (Min 6)</label>
-            <input id="u-password" className="input" type="password" value={form.password} onChange={set('password')} required minLength={6} />
-          </div>
+      <div className="split">
+        <div className="split-main">
+          {error && <p className="error" role="alert">{error}</p>}
+          {message && <p className="success" role="status">{message}</p>}
+
+          <table className="table">
+            <thead>
+              <tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th className="center">Actions</th></tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id}>
+                  <td>{u.username}</td>
+                  <td>{u.fullName}</td>
+                  <td style={{ textTransform: 'capitalize' }}>{u.role}</td>
+                  <td><span className={`pill ${u.active ? 'pill-success' : 'pill-danger'}`}>{u.active ? 'Active' : 'Inactive'}</span></td>
+                  <td className="center">
+                    <div className="row-actions center">
+                      {u.id !== me.id && (
+                        <button className="btn btn-secondary btn-sm" onClick={() => toggle(u)}>
+                          {u.active ? 'Deactivate' : 'Activate'}
+                        </button>
+                      )}
+                      <ResetPassword user={u} onDone={() => setMessage(`Password reset for ${u.username}.`)} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div><button className="btn btn-primary">Add Clerk</button></div>
-      </form>
 
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
-
-      <table className="table">
-        <thead>
-          <tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th className="center">Actions</th></tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.id}>
-              <td>{u.username}</td>
-              <td>{u.fullName}</td>
-              <td style={{ textTransform: 'capitalize' }}>{u.role}</td>
-              <td><span className={`pill ${u.active ? 'pill-success' : 'pill-danger'}`}>{u.active ? 'Active' : 'Inactive'}</span></td>
-              <td className="center">
-                <div className="row-actions center">
-                  {u.id !== me.id && (
-                    <button className="btn btn-secondary btn-sm" onClick={() => toggle(u)}>
-                      {u.active ? 'Deactivate' : 'Activate'}
-                    </button>
-                  )}
-                  <ResetPassword user={u} onDone={() => setMessage(`Password reset for ${u.username}.`)} />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <form className="card stack" onSubmit={add}>
+          <h2>Add Clerk</h2>
+          <div className="stack">
+            <div>
+              <label className="label" htmlFor="u-username">Username</label>
+              <input id="u-username" className="input" value={form.username} onChange={set('username')} required />
+            </div>
+            <div>
+              <label className="label" htmlFor="u-fullName">Full Name</label>
+              <input id="u-fullName" className="input" value={form.fullName} onChange={set('fullName')} required />
+            </div>
+            <div>
+              <label className="label" htmlFor="u-password">Password (Min 6)</label>
+              <input id="u-password" className="input" type="password" value={form.password} onChange={set('password')} required minLength={6} />
+            </div>
+          </div>
+          <div><button className="btn btn-primary">Add Clerk</button></div>
+        </form>
+      </div>
     </>
   );
 }
