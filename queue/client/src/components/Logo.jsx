@@ -11,11 +11,11 @@ export function LogoMark({ className = 'brand-mark' }) {
   );
 }
 
-export default function Logo({ tagline = 'Sales desk' }) {
+export default function Logo({ tagline }) {
   return (
     <div className="brand">
       <LogoMark />
-      <div className="brand-name">Comic Book Collectors<small>{tagline}</small></div>
+      <div className="brand-name">Comic Book Collectors{tagline && <small>{tagline}</small>}</div>
     </div>
   );
 }
