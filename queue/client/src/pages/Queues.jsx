@@ -36,6 +36,12 @@ export default function Queues() {
     act('/queues/claim/next', (r) =>
       `${r.order.orderNo} claimed by ${r.order.customerName} — sale recorded (${formatMoney(r.sale.totalCents)})`);
 
+  const canServe = canAct && (queues.onProcess.size > 0 || queues.claim.size > 0);
+  const serveNext = () => {
+    if (queues.onProcess.size > 0) return processNext();
+    if (queues.claim.size > 0) return claimNext();
+  };
+
   return (
     <>
       <div className="page-head">
@@ -43,6 +49,11 @@ export default function Queues() {
           <h1>Queues</h1>
           <p className="muted">First in, first out. Only the front order can move.</p>
         </div>
+        {canAct && (
+          <button className="btn btn-primary" onClick={serveNext} disabled={!canServe}>
+            Serve next order
+          </button>
+        )}
       </div>
       {message && (
         <p className={message.kind === 'error' ? 'error' : 'success'} role="status">{message.text}</p>

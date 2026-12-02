@@ -11,5 +11,6 @@ export function openDb(file) {
   const columns = db.prepare('PRAGMA table_info(comics)').all().map((c) => c.name);
   if (!columns.includes('cover_image')) db.exec('ALTER TABLE comics ADD COLUMN cover_image TEXT');
   if (!columns.includes('story')) db.exec('ALTER TABLE comics ADD COLUMN story TEXT');
+  if (!columns.includes('characters')) db.exec('ALTER TABLE comics ADD COLUMN characters TEXT');
   return db;
 }

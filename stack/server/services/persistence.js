@@ -3,7 +3,7 @@ import { buildStack } from './stackOps.js';
 // The only tables that hold stacks, and the columns we write (besides id and stack_position).
 // Table names in SQL always come from this list, never from user input.
 const TABLES = {
-  comics: ['title', 'author', 'publisher', 'genre_id', 'category_id', 'release_year', 'description', 'story', 'cover_image'],
+  comics: ['title', 'author', 'publisher', 'genre_id', 'category_id', 'release_year', 'description', 'story', 'characters', 'cover_image'],
   genres: ['name'],
   categories: ['name'],
   admins: ['username', 'password_hash'],
@@ -18,7 +18,13 @@ function columnsOf(table) {
 export function loadStack(db, table) {
   columnsOf(table);
   const rows = db.prepare(`SELECT * FROM ${table} ORDER BY stack_position ASC`).all();
-  return buildStack(rows.map((row) => ({ ...row })));
+  return buildStack(rows.map((row) => {
+    // characters is stored as a JSON string; hand it back as an array.
+    if (typeof row.characters === 'string') {
+      try { row.characters = JSON.parse(row.characters); } catch { row.characters = []; }
+    }
+    return { ...row };
+  }));
 }
 
 // Write the whole stack in one transaction: bottom = 1 … top = size.
@@ -35,7 +41,7 @@ export function saveStack(db, table, stack) {
     `UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')}, stack_position = ? WHERE id = ?`,
   );
   const remove = db.prepare(`DELETE FROM ${table} WHERE id = ?`);
-  const values = (item) => cols.map((c) => item[c] ?? null);
+  const values = (item) => cols.map((c) => (c === 'characters' && Array.isArray(item.characters) ? JSON.stringify(item.characters) : item[c] ?? null));
 
   const newIds = [];
   db.exec('BEGIN');

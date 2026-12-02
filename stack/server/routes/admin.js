@@ -47,6 +47,10 @@ const KINDS = {
       }
       if (has('description')) out.description = text(body.description) || null;
       if (has('story')) out.story = text(body.story) || null;
+      if (has('characters')) {
+        const list = Array.isArray(body.characters) ? body.characters : [];
+        out.characters = JSON.stringify(list.slice(0, 20).map(([name, role]) => ({ name: String(name).slice(0, 100), role: String(role).slice(0, 300) })));
+      }
       // Optional: a new file replaces the cover; no file keeps the old one.
       if (body.cover) out.cover_image = saveCover(body.cover);
       return out;

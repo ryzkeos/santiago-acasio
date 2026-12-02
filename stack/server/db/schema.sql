@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS comics (
   release_year INTEGER NOT NULL,
   description TEXT,
   story TEXT, -- the full story summary shown on its own page
+  characters TEXT, -- JSON array of { name, role } for the flow's Characters page
   cover_image TEXT, -- '/uploads/<file>' (JPG/PNG); NULL = pastel block
   stack_position INTEGER NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))

@@ -4,6 +4,41 @@ import { api } from '../../api/client.js';
 import Cover from '../../components/Cover.jsx';
 import StackBadge from '../../components/StackBadge.jsx';
 
+// Same-story navigation: the comics stacked right above and below this one (real positions).
+function StackNeighbors({ comic }) {
+  const [neighbors, setNeighbors] = useState(null);
+  useEffect(() => {
+    let current = true;
+    api.comics()
+      .then((all) => {
+        if (!current) return;
+        const sorted = [...all].sort((a, b) => a.position - b.position);
+        const i = sorted.findIndex((c) => c.id === comic.id);
+        setNeighbors({ above: i > 0 ? sorted[i - 1] : null, below: i < sorted.length - 1 ? sorted[i + 1] : null });
+      })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [comic.id]);
+
+  if (!neighbors) return null;
+  return (
+    <nav className="mt-8 flex flex-wrap items-stretch justify-between gap-3 border-t border-border pt-6">
+      {neighbors.above ? (
+        <Link to={`/comics/${neighbors.above.id}/story`} className="flex min-w-0 flex-1 flex-col rounded-[10px] border border-border p-4 hover:text-accent">
+          <span className="text-xs font-bold tracking-[1px] text-muted">← Above In The Stack · #{neighbors.above.position}</span>
+          <span className="mt-1 truncate text-[15px] font-bold">{neighbors.above.title}</span>
+        </Link>
+      ) : <span className="flex-1" />}
+      {neighbors.below ? (
+        <Link to={`/comics/${neighbors.below.id}/story`} className="flex min-w-0 flex-1 flex-col items-end rounded-[10px] border border-border p-4 text-right hover:text-accent">
+          <span className="text-xs font-bold tracking-[1px] text-muted">Below In The Stack · #{neighbors.below.position} →</span>
+          <span className="mt-1 truncate text-[15px] font-bold">{neighbors.below.title}</span>
+        </Link>
+      ) : <span className="flex-1" />}
+    </nav>
+  );
+}
+
 // The full story summary of one comic, on its own page.
 export default function ComicStory() {
   const { id } = useParams();
@@ -52,6 +87,7 @@ export default function ComicStory() {
           {comic.description && (
             <p className="mt-6 max-w-prose text-sm leading-relaxed text-muted">{comic.description}</p>
           )}
+          <StackNeighbors comic={comic} />
         </article>
       )}
     </main>
