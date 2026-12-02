@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api/client.js';
 
@@ -52,8 +52,10 @@ export default function Breadcrumbs() {
 }
 
 // The trail for a comic page: All Books › Title › every step walked so far › current step.
-// The walk accumulates in sessionStorage per comic: moving Information → Synopsis →
-// Characters APPENDS each step, and going back to an earlier step truncates the walk there.
+// The title crumb IS the Information step, so Information is never repeated after it.
+// The walk (step names only) accumulates in sessionStorage per comic: moving Synopsis →
+// Characters APPENDS each step, and going back to an earlier step truncates the walk there,
+// so no trailing crumbs are left after the current page.
 function ComicTrail({ base, id, step }) {
   const [comic, setComic] = useState(null);
   useEffect(() => {
@@ -62,25 +64,25 @@ function ComicTrail({ base, id, step }) {
     return () => { current = false; };
   }, [id]);
 
-  // The crumb for the page we're on right now.
-  const current = {
-    to: `/${base}/${id}${step ? `/${step}` : ''}`,
-    label: step ? (STEP_LABELS[step] ?? titleCase(step)) : 'Information',
-  };
-
-  // Merge it into this comic's walked trail.
-  const walk = (() => {
+  const key = `trailWalk-${id}`;
+  const walk = useMemo(() => {
+    if (!step) return [];
     let saved = [];
-    try { saved = JSON.parse(sessionStorage.getItem(`trailWalk-${id}`)) ?? []; } catch { saved = []; }
-    const seenAt = saved.findIndex((c) => c.to === current.to);
-    const next = seenAt >= 0 ? saved.slice(0, seenAt + 1) : [...saved, current];
-    sessionStorage.setItem(`trailWalk-${id}`, JSON.stringify(next));
-    return next;
-  })();
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(key));
+      saved = Array.isArray(raw) ? raw.filter((s) => typeof s === 'string') : [];
+    } catch { saved = []; }
+    const seenAt = saved.indexOf(step);
+    return seenAt >= 0 ? saved.slice(0, seenAt + 1) : [...saved, step];
+  }, [key, step]);
+
+  useEffect(() => {
+    try { sessionStorage.setItem(key, JSON.stringify(walk)); } catch { /* storage unavailable */ }
+  }, [key, walk]);
 
   const trail = [{ to: '/', label: 'All Books' }];
-  if (comic) trail.push({ to: `/${base}/${id}`, label: comic.title });
-  trail.push(...walk);
+  trail.push({ to: `/${base}/${id}`, label: comic ? comic.title : 'Comic' });
+  walk.forEach((s) => trail.push({ to: `/${base}/${id}/${s}`, label: STEP_LABELS[s] ?? titleCase(s) }));
   return <Trail trail={trail} />;
 }
 
