@@ -7,6 +7,10 @@ import { useStacks } from './context/StackContext.jsx';
 import Catalog from './pages/user/Catalog.jsx';
 import ComicDetails from './pages/user/ComicDetails.jsx';
 import ComicStory from './pages/user/ComicStory.jsx';
+import Genres from './pages/user/Genres.jsx';
+import Publishers from './pages/user/Publishers.jsx';
+import PublisherDetails from './pages/user/PublisherDetails.jsx';
+import Decades from './pages/user/Decades.jsx';
 import ReadingPile from './pages/user/ReadingPile.jsx';
 import Login from './pages/admin/Login.jsx';
 import ManageList from './pages/admin/ManageList.jsx';
@@ -56,6 +60,23 @@ function UserHeader() {
         <Logo />
       </Link>
       <SearchBox />
+      <nav className="hidden items-center gap-1 lg:flex">
+        {[
+          ['/genres', 'Genres'],
+          ['/publishers', 'Publishers'],
+          ['/decades', 'Decades'],
+        ].map(([to, label]) => (
+          <Link
+            key={to}
+            to={to}
+            className={`flex h-11 items-center rounded-[10px] px-3 text-sm font-bold ${
+              pathname === to ? 'bg-surface text-accent' : 'text-muted hover:bg-surface hover:text-text'
+            }`}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
       <ThemeToggle />
       <Link
         to="/pile"
@@ -83,6 +104,10 @@ export default function App() {
           <Route path="/" element={<Catalog />} />
           <Route path="/comics/:id" element={<ComicDetails />} />
           <Route path="/comics/:id/story" element={<ComicStory />} />
+          <Route path="/genres" element={<Genres />} />
+          <Route path="/publishers" element={<Publishers />} />
+          <Route path="/publishers/:name" element={<PublisherDetails />} />
+          <Route path="/decades" element={<Decades />} />
           <Route path="/pile" element={<ReadingPile />} />
           <Route path="/admin/login" element={<Login />} />
           <Route path="/admin" element={<AdminRoute />}>

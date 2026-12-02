@@ -30,9 +30,9 @@ export default function ComicDetails() {
 
   const fields = comic && [
     ['Author', comic.author],
-    ['Publisher', comic.publisher],
-    ['Genre', comic.genre],
-    ['Category', comic.category],
+    ['Publisher', comic.publisher, `/publishers/${encodeURIComponent(comic.publisher)}`],
+    ['Genre', comic.genre, `/?genre=${comic.genre_id}`],
+    ['Category', comic.category, `/?category=${comic.category_id}`],
     ['Release year', comic.release_year],
   ];
 
@@ -70,10 +70,16 @@ export default function ComicDetails() {
               <p className="mt-5 max-w-prose text-[15px] leading-relaxed text-soft">{comic.description}</p>
             )}
             <dl className="mt-6 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3 border-t border-border pt-6">
-              {fields.map(([k, v]) => (
+              {fields.map(([k, v, to]) => (
                 <div key={k} className="contents">
                   <dt className="text-xs font-bold tracking-[1px] text-muted">{k}</dt>
-                  <dd className="text-[15px]">{v}</dd>
+                  <dd className="text-[15px]">
+                    {to ? (
+                      <Link to={to} className="font-semibold text-accent hover:underline">{v}</Link>
+                    ) : (
+                      v
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>
