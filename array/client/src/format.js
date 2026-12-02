@@ -1,16 +1,23 @@
 // Small display helpers shared by the dashboard components.
+import { api } from './api.js';
 
-// The three sections on every floor, in display order.
+// The vehicle categories, in display order. Starts with the built-in three; loadCategories() replaces it
+// with the server's list (the admin can add more).
 export const SECTIONS = [
-  { type: 'MOTORCYCLE', label: 'Motorcycle' },
-  { type: 'ELECTRIC', label: 'Electric' },
-  { type: 'CAR', label: 'Car' },
+  { type: 'MOTORCYCLE', label: 'Motorcycle', prefix: 'M' },
+  { type: 'ELECTRIC', label: 'Electric', prefix: 'EV' },
+  { type: 'CAR', label: 'Car', prefix: 'C' },
 ];
 
-// Short slot code shown on tiles: M1, EV2, C3.
-const CODE_PREFIX = { MOTORCYCLE: 'M', ELECTRIC: 'EV', CAR: 'C' };
+export async function loadCategories() {
+  const list = await api('/categories');
+  SECTIONS.splice(0, SECTIONS.length, ...list);
+}
+
+// Short slot code shown on tiles: M1, EV2, C3, T1.
 export function slotCode(type, slot) {
-  return CODE_PREFIX[type] ? `${CODE_PREFIX[type]}${slot}` : '';
+  const prefix = SECTIONS.find((s) => s.type === type)?.prefix;
+  return prefix ? `${prefix}${slot}` : '';
 }
 
 export function typeLabel(type) {

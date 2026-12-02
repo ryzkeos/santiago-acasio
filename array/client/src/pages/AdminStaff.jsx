@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, getUser } from '../api.js';
 import Header from '../components/Header.jsx';
-import { Card, CardTitle, Field, Button, StatusPill, inputClass } from '../components/ui.jsx';
+import { Card, CardTitle, Field, Button, inputClass } from '../components/ui.jsx';
+import { useToast } from '../components/Toast.jsx';
 import { UsersIcon } from '../components/icons.jsx';
 
 const EMPTY_ADD = { username: '', fullName: '', password: '' };
@@ -14,9 +15,8 @@ export default function AdminStaff() {
   const [add, setAdd] = useState(EMPTY_ADD);
   const [editing, setEditing] = useState(null); // { staff, focus: 'fullName' | 'password' } or null
   const [edit, setEdit] = useState({ fullName: '', password: '' });
-  const [status, setStatus] = useState({ message: '', kind: 'success' });
+  const [toast, say] = useToast();
 
-  const say = (message, kind = 'success') => setStatus({ message, kind });
 
   const load = useCallback(async () => {
     try {
@@ -85,9 +85,8 @@ export default function AdminStaff() {
 
   return (
     <div className="min-h-screen bg-bg font-sans text-ink">
-      <Header user={user} tabs>
-        <StatusPill message={status.message} kind={status.kind} />
-      </Header>
+      <Header user={user} tabs />
+      {toast}
       <main className="grid grid-cols-12 content-start gap-6 px-6 py-6 short:gap-4 short:py-4">
         <div className="col-span-12 flex flex-col gap-6 short:gap-4">
           {editing ? (

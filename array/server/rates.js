@@ -7,9 +7,7 @@ const RATES = {
   ELECTRIC: { first: 30, next: 30 },
   CAR: { first: 40, next: 40 },
 };
-for (const row of getRateRows()) {
-  if (RATES[row.vehicle_type]) RATES[row.vehicle_type] = { first: row.first_hour, next: row.next_hour };
-}
+for (const row of getRateRows()) RATES[row.vehicle_type] = { first: row.first_hour, next: row.next_hour };
 
 function bad(message) {
   const e = new Error(message);
@@ -17,23 +15,29 @@ function bad(message) {
   return e;
 }
 
+// Rounds to centavos and checks the range. Returns { first, next } or throws a 400.
+function cleanRate(r) {
+  const first = Math.round(Number(r?.first) * 100) / 100;
+  const next = Math.round(Number(r?.next) * 100) / 100;
+  if (![first, next].every((n) => Number.isFinite(n) && n > 0 && n <= 100000)) throw bad('Prices must be numbers above 0.');
+  return { first, next };
+}
+
 // Validates every given type first, then saves. Returns the new RATES.
 function setRates(input) {
   const clean = {};
   for (const type of Object.keys(RATES)) {
-    if (input?.[type] === undefined) continue;
-    const first = Math.round(Number(input[type].first) * 100) / 100;
-    const next = Math.round(Number(input[type].next) * 100) / 100;
-    if (![first, next].every((n) => Number.isFinite(n) && n > 0 && n <= 100000))
-      throw bad('Prices must be numbers above 0.');
-    clean[type] = { first, next };
+    if (input?.[type] !== undefined) clean[type] = cleanRate(input[type]);
   }
   if (Object.keys(clean).length === 0) throw bad('No prices given.');
-  for (const [type, r] of Object.entries(clean)) {
-    saveRate(type, r.first, r.next);
-    RATES[type] = r;
-  }
+  for (const [type, r] of Object.entries(clean)) addRate(type, r);
   return RATES;
+}
+
+// Saves the price of one type (new or existing). `r` must already be clean.
+function addRate(type, r) {
+  saveRate(type, r.first, r.next);
+  RATES[type] = r;
 }
 
 // Every hour or part of an hour counts as a full hour, minimum 1 hour.
@@ -45,4 +49,4 @@ function computeFee(type, timeIn, timeOut = new Date().toISOString()) {
   return { minutes: Math.floor(ms / 60000), hours, rate: first, nextRate: next, amount: first + (hours - 1) * next };
 }
 
-module.exports = { RATES, setRates, computeFee };
+module.exports = { RATES, cleanRate, addRate, setRates, computeFee };

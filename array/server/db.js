@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   ticket_no    TEXT UNIQUE,
   plate_no     TEXT NOT NULL,
   model        TEXT NOT NULL,
-  vehicle_type TEXT NOT NULL CHECK (vehicle_type IN ('MOTORCYCLE','ELECTRIC','CAR')),
+  vehicle_type TEXT NOT NULL,
   floor        INTEGER NOT NULL CHECK (floor BETWEEN 1 AND 3),
   slot         INTEGER NOT NULL,
   status       TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','RELEASED')),
@@ -40,6 +40,12 @@ CREATE TABLE IF NOT EXISTS rates (
   next_hour    REAL NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS categories (
+  vehicle_type TEXT PRIMARY KEY,
+  label        TEXT NOT NULL,
+  prefix       TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS capacity (
   floor        INTEGER NOT NULL,
   vehicle_type TEXT NOT NULL,
@@ -47,6 +53,15 @@ CREATE TABLE IF NOT EXISTS capacity (
   PRIMARY KEY (floor, vehicle_type)
 );
 `);
+
+// Older databases limited tickets to 3 vehicle types. Rebuild the table once without that limit.
+const ticketsSql = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'tickets'").get()?.sql ?? '';
+if (/vehicle_type IN/.test(ticketsSql)) {
+  const fresh = ticketsSql
+    .replace(/ CHECK \(vehicle_type IN \([^)]*\)\)/, '')
+    .replace(/CREATE TABLE (IF NOT EXISTS )?"?tickets"?/, 'CREATE TABLE tickets_new');
+  db.exec(`BEGIN; ${fresh}; INSERT INTO tickets_new SELECT * FROM tickets; DROP TABLE tickets; ALTER TABLE tickets_new RENAME TO tickets; COMMIT;`);
+}
 
 // ---- Seed ----
 const insertUser = db.prepare(
@@ -127,6 +142,13 @@ const saveCapacity = (floor, type, slots) =>
        ON CONFLICT(floor, vehicle_type) DO UPDATE SET slots = excluded.slots`
     )
     .run(floor, type, slots);
+
+const getCategoryRows = () => db.prepare('SELECT * FROM categories ORDER BY rowid').all();
+// A new category and its slots on every floor, in one transaction.
+const insertCategory = db.transaction((type, label, prefix, floors, slots) => {
+  db.prepare('INSERT INTO categories (vehicle_type, label, prefix) VALUES (?, ?, ?)').run(type, label, prefix);
+  for (let f = 1; f <= floors; f++) saveCapacity(f, type, slots);
+});
 
 // ---- User queries ----
 // findUserByUsername / findUserById return the full row (incl. password_hash)
@@ -218,6 +240,8 @@ module.exports = {
   saveRate,
   getCapacityRows,
   saveCapacity,
+  getCategoryRows,
+  insertCategory,
   findUserByUsername,
   findUserById,
   listStaff,

@@ -7,7 +7,7 @@ Smart Parking Slot Assignment
 A web app for managing a three-floor parking lot. The lot is held in fixed-size arrays (`lot[floor][type][slot]`) and every search, issue, and release uses plain linear search or direct index access. Built for a data structures and algorithms course.
 
 - Staff and admin both park and release vehicles. Click an open slot to issue a ticket, click a taken slot to release it and print the receipt.
-- Admin also manages staff accounts, sets prices per vehicle type (first hour and next hours), and adds slots to any floor section.
+- Admin also manages staff accounts, sets prices per vehicle type (first hour and next hours), adds or removes slots in any floor section, and adds new vehicle categories.
 - Fee = first hour price + (billed hours - 1) x next hours price. Every started hour is billed.
 
 Stack: React 19, Vite, Tailwind CSS v4 (client). Node.js 22, Express 4, SQLite via `better-sqlite3` (server).
@@ -28,7 +28,7 @@ Optional: copy `server/.env.example` to `server/.env` to set `PORT`, `JWT_SECRET
 ## Usage
 
 - Dashboard: Vehicle Entry, Vehicle Exit, and the floor map. Open slot opens the entry dialog, taken slot opens the exit dialog.
-- Pricing & Slots (admin): save prices, add slots (up to 24 per section).
+- Pricing & Slots (admin): save prices, add or remove slots (1 to 24 per section, removed slots must be empty), add a vehicle category (name, prices, slots per floor).
 - Staff Accounts (admin): add, edit, reset password, deactivate, delete.
 - Floor Map (admin): live read-only view.
 - Engine test: `cd server && node test.js` (delete `parking.db*` first).
@@ -39,5 +39,6 @@ Built for a data structures and algorithms course.
 
 ## Version History
 
+- v0.3: toast messages, remove slots, vehicle categories, one-line latest ticket table
 - v0.2: admin can park and release, per-type pricing (first hour, next hours), add slots, entry dialog, title case labels
 - v0.1: staff dashboard, admin staff accounts, floor map, receipts

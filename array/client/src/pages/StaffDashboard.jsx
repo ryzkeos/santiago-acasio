@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, getUser } from '../api.js';
-import { ordinal, spaceLabel } from '../format.js';
+import { loadCategories, ordinal, spaceLabel } from '../format.js';
 import Header from '../components/Header.jsx';
 import InPanel from '../components/InPanel.jsx';
 import OutPanel from '../components/OutPanel.jsx';
@@ -9,7 +9,7 @@ import TicketCard from '../components/TicketCard.jsx';
 import SlotDialog from '../components/SlotDialog.jsx';
 import EntryDialog from '../components/EntryDialog.jsx';
 import Receipt from '../components/Receipt.jsx';
-import { StatusPill } from '../components/ui.jsx';
+import { useToast } from '../components/Toast.jsx';
 
 const EMPTY_FORM = { plateNo: '', model: '', type: '', floor: '', slot: '' };
 
@@ -25,14 +25,13 @@ export default function StaffDashboard() {
   const [selected, setSelected] = useState(null); // occupied slot shown in the exit dialog
   const [entry, setEntry] = useState(null); // free slot { type, floor, slot } shown in the entry dialog
   const [receipt, setReceipt] = useState(null); // shown after a release
-  const [status, setStatus] = useState({ message: '', kind: 'success' });
-
-  const say = (message, kind = 'success') => setStatus({ message, kind });
+  const [toast, say] = useToast();
 
   // A failed background refresh is ignored; the next one tries again.
   const refresh = useCallback(async () => {
     try {
-      setMap(await api('/parking/map'));
+      const [m] = await Promise.all([api('/parking/map'), loadCategories()]);
+      setMap(m);
     } catch {
       /* keep the last map */
     }
@@ -101,9 +100,8 @@ export default function StaffDashboard() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg lg:h-screen font-sans text-ink">
-      <Header user={user} tabs={user.role === 'ADMIN'}>
-        <StatusPill message={status.message} kind={status.kind} />
-      </Header>
+      <Header user={user} tabs={user.role === 'ADMIN'} />
+      {toast}
       <main className="grid min-h-0 flex-1 grid-cols-12 gap-4 lg:overflow-y-auto px-6 py-4 short:gap-2.5 short:px-4 short:py-2.5 lg:grid-rows-[1fr_auto]">
         <InPanel className="col-span-12 lg:col-span-4" form={form} setForm={setForm} max={map?.[Number(form.floor) - 1]?.[form.type]?.length} onAvailability={checkAvailability} onIssue={() => issue(form)} />
         <FloorMap

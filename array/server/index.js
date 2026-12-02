@@ -4,7 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const { login, requireAuth, requireRole } = require('./auth');
 const { listStaff, createStaff, updateStaff, deleteOrDeactivateStaff } = require('./db');
-const { err, getMap, viewAvailability, issueTicket, releaseSlot, addSlots, normalizeTicketNo } = require('./parkingLot');
+const { err, getMap, viewAvailability, issueTicket, releaseSlot, addSlots, removeSlots, addCategory, getCategories, normalizeTicketNo } = require('./parkingLot');
 const { RATES, setRates } = require('./rates');
 
 const PORT = Number(process.env.PORT) || 3001;
@@ -129,6 +129,20 @@ app.put('/api/admin/rates', adminOnly, (req, res) => {
 app.post('/api/admin/slots', adminOnly, (req, res) => {
   const b = req.body ?? {};
   res.status(201).json(addSlots(Number(str(b.floor)), str(b.type).toUpperCase(), Number(str(b.count))));
+});
+
+app.post('/api/admin/slots/remove', adminOnly, (req, res) => {
+  const b = req.body ?? {};
+  res.json(removeSlots(Number(str(b.floor)), str(b.type).toUpperCase(), Number(str(b.count))));
+});
+
+// Vehicle categories. Everyone signed in can read them; only the admin adds one.
+app.get('/api/categories', requireAuth, (req, res) => res.json(getCategories()));
+
+// body: { label, first, next, slots }  (slots = slots on each floor)
+app.post('/api/admin/categories', adminOnly, (req, res) => {
+  const b = req.body ?? {};
+  res.status(201).json(addCategory({ label: b.label, first: b.first, next: b.next, slots: Number(str(b.slots)) }));
 });
 
 // Error handler, keep it LAST. Added in M4 because login needs JSON errors; M5 reuses it.

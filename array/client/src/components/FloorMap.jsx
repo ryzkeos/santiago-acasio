@@ -19,8 +19,8 @@ export default function FloorMap({ map, floor, setFloor, justIssued, highlight, 
   let total = 0;
   if (floorData) {
     for (const s of SECTIONS) {
-      total += floorData[s.type].length;
-      free += floorData[s.type].filter((v) => v === null).length;
+      total += (floorData[s.type] ?? []).length;
+      free += (floorData[s.type] ?? []).filter((v) => v === null).length;
     }
   }
 
@@ -58,9 +58,9 @@ export default function FloorMap({ map, floor, setFloor, justIssued, highlight, 
       {floorData && (
         <div className={fill ? 'flex flex-1 flex-col' : 'flex flex-col'}>
           {SECTIONS.map((s) => {
-            const slots = floorData[s.type];
+            const slots = floorData[s.type] ?? [];
             const freeCount = slots.filter((v) => v === null).length;
-            const TypeIcon = TYPE_ICON[s.type];
+            const TypeIcon = TYPE_ICON[s.type] ?? CarIcon;
             return (
               <div key={s.type} className={`grid grid-cols-1 items-center gap-3 border-t border-divider first:border-t-0 first:pt-1 md:grid-cols-[200px_1fr] md:gap-6 ${fill ? 'flex-1 py-2.5 short:py-1.5' : 'py-5 short:py-3'}`}>
                 <div className="flex items-center gap-3.5">

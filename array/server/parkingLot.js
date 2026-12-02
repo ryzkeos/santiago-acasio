@@ -1,18 +1,21 @@
 // The array data structure and the 3 algorithms.
 // Spec: specs/M3-array-engine.md
 const FLOORS = 3;
-const TYPES = ['MOTORCYCLE', 'ELECTRIC', 'CAR'];
-const CAPACITY = { MOTORCYCLE: 4, ELECTRIC: 4, CAR: 6 };
+const TYPES = ['MOTORCYCLE', 'ELECTRIC', 'CAR']; // the admin can add more (see addCategory)
+const CATEGORIES = {
+  MOTORCYCLE: { label: 'Motorcycle', prefix: 'M' },
+  ELECTRIC: { label: 'Electric', prefix: 'EV' },
+  CAR: { label: 'Car', prefix: 'C' },
+};
+const CAPACITY = { MOTORCYCLE: 4, ELECTRIC: 4, CAR: 6 }; // starting slots per floor
 
-// lot[floorIndex][type] = fixed-size array, null = empty slot
-const lot = Array.from({ length: FLOORS }, () => ({
-  MOTORCYCLE: new Array(CAPACITY.MOTORCYCLE).fill(null),
-  ELECTRIC: new Array(CAPACITY.ELECTRIC).fill(null),
-  CAR: new Array(CAPACITY.CAR).fill(null),
-}));
+// lot[floorIndex][type] = array, null = empty slot
+const lot = Array.from({ length: FLOORS }, () =>
+  Object.fromEntries(TYPES.map((t) => [t, new Array(CAPACITY[t]).fill(null)]))
+);
 
-const { insertTicket, closeTicket, getActiveTickets, getCapacityRows, saveCapacity } = require('./db');
-const { RATES, computeFee } = require('./rates');
+const { insertTicket, closeTicket, getActiveTickets, getCapacityRows, saveCapacity, getCategoryRows, insertCategory } = require('./db');
+const { RATES, cleanRate, addRate, computeFee } = require('./rates');
 
 // ---- Helpers ----
 // Error with an HTTP status; the Express error handler turns it into { error: message }.
@@ -128,12 +131,62 @@ function addSlots(floor, type, count) {
   return { floor, type, total: section.length };
 }
 
+// 5. Remove Slots (admin): shrink one section from the end. The removed slots must be empty.
+function removeSlots(floor, type, count) {
+  const section = getSection(floor, type);
+  if (!Number.isInteger(count) || count < 1) throw err('Enter how many slots to remove.', 400);
+  if (count >= section.length) throw err('A section needs at least 1 slot.', 400);
+  const keep = section.length - count;
+  if (section.slice(keep).some((v) => v !== null))
+    throw err(`Slots ${keep + 1}-${section.length} must be empty. Release them first.`, 409);
+  saveCapacity(floor, type, keep);
+  section.length = keep;
+  return { floor, type, total: section.length };
+}
+
+// Makes a category known to the lot (empty sections on every floor).
+function registerCategory(type, label, prefix) {
+  if (CATEGORIES[type]) return;
+  CATEGORIES[type] = { label, prefix };
+  TYPES.push(type);
+  for (const floor of lot) floor[type] = [];
+}
+
+// 6. Add Category (admin): a new vehicle type with its own price and slots on every floor.
+function addCategory({ label, first, next, slots }) {
+  label = String(label ?? '').trim();
+  if (label.length < 2 || label.length > 20) throw err('Category name must be 2-20 characters.', 400);
+  const type = label.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  if (!type) throw err('Category name needs letters or numbers.', 400);
+  if (CATEGORIES[type]) throw err(`${CATEGORIES[type].label} already exists.`, 409);
+  if (!Number.isInteger(slots) || slots < 1 || slots > MAX_SLOTS) throw err(`Slots per floor must be 1-${MAX_SLOTS}.`, 400);
+  const rate = cleanRate({ first, next });
+
+  // shortest unused prefix: Truck -> T, Cargo Van -> CA
+  const taken = new Set(Object.values(CATEGORIES).map((c) => c.prefix));
+  const letters = type.replace(/[^A-Z0-9]/g, '');
+  const prefix = [...letters].map((_, i) => letters.slice(0, i + 1)).find((p) => !taken.has(p)) ?? letters;
+
+  insertCategory(type, label, prefix, FLOORS, slots); // SQLite first
+  registerCategory(type, label, prefix);
+  for (const floor of lot) floor[type] = new Array(slots).fill(null);
+  addRate(type, rate);
+  return { type, label, prefix };
+}
+
+function getCategories() {
+  return TYPES.map((type) => ({ type, ...CATEGORIES[type] }));
+}
+
 // ---- Startup + map ----
 // Rebuild the arrays: first the slots the admin added, then every ACTIVE ticket in SQLite.
 function loadFromDb() {
+  for (const c of getCategoryRows()) registerCategory(c.vehicle_type, c.label, c.prefix);
   for (const c of getCapacityRows()) {
     const section = lot[c.floor - 1]?.[c.vehicle_type];
-    while (section && section.length < c.slots) section.push(null);
+    if (!section) continue;
+    while (section.length < c.slots) section.push(null);
+    section.length = c.slots; // the saved size wins, so removed slots stay removed
   }
   const active = getActiveTickets();
   for (let k = 0; k < active.length; k++) {
@@ -148,9 +201,7 @@ function getMap() {
   const withRate = (v) => (v ? { ...v, rate: RATES[v.type].first, nextRate: RATES[v.type].next } : null);
   return lot.map((f, i) => ({
     floor: i + 1,
-    MOTORCYCLE: f.MOTORCYCLE.map(withRate),
-    ELECTRIC: f.ELECTRIC.map(withRate),
-    CAR: f.CAR.map(withRate),
+    ...Object.fromEntries(TYPES.map((t) => [t, f[t].map(withRate)])),
   }));
 }
 
@@ -169,6 +220,10 @@ module.exports = {
   issueTicket,
   releaseSlot,
   addSlots,
+  removeSlots,
+  addCategory,
+  getCategories,
+  CATEGORIES,
   MAX_SLOTS,
   loadFromDb,
   getMap,

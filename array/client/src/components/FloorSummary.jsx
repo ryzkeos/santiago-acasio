@@ -35,7 +35,7 @@ export default function FloorSummary({ map, floor, className = '' }) {
 
       <div className="flex flex-col">
         {rows.map((r) => {
-          const TypeIcon = TYPE_ICON[r.type];
+          const TypeIcon = TYPE_ICON[r.type] ?? CarIcon;
           return (
             <div key={r.type} className="flex items-center gap-3 border-t border-divider py-3.5 first:border-t-0 short:py-2.5">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint text-accent">

@@ -1,8 +1,6 @@
 import { Card, CardTitle, Pill } from './ui.jsx';
 import { TicketIcon, CheckIcon } from './icons.jsx';
-import { ordinal, typeLabel } from '../format.js';
-
-const detailLabel = 'text-sm text-ink-3';
+import { ordinal, slotCode, typeLabel } from '../format.js';
 
 // "Latest Ticket" card. Props: { ticket, className }  (null → empty state)
 export default function TicketCard({ ticket, className = '' }) {
@@ -25,27 +23,26 @@ export default function TicketCard({ ticket, className = '' }) {
           Issued {new Date(ticket.timeIn).toLocaleTimeString()}
         </Pill>
       </CardTitle>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-xl border border-line p-3.5 flex-1 short:p-2">
-        <p className="rounded-lg bg-tint px-7 py-3 text-3xl short:py-1.5 short:text-2xl font-extrabold tracking-tight text-accent">{ticket.ticketNo}</p>
-        <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-          <div>
-            <dt className={detailLabel}>Plate No.</dt>
-            <dd className="font-bold">{ticket.plateNo}</dd>
-          </div>
-          <div>
-            <dt className={detailLabel}>Model</dt>
-            <dd className="font-bold">{ticket.model}</dd>
-          </div>
-          <div>
-            <dt className={detailLabel}>Vehicle Type</dt>
-            <dd className="font-bold">{typeLabel(ticket.type)}</dd>
-          </div>
-          <div>
-            <dt className={detailLabel}>Location</dt>
-            <dd className="font-bold">{ordinal(ticket.floor)} Floor</dd>
-            <dd className="mt-1 inline-block rounded-md bg-tint px-2.5 py-0.5 text-sm font-semibold text-accent">Slot {ticket.slot}</dd>
-          </div>
-        </dl>
+      <div className="flex-1 overflow-x-auto rounded-xl border border-line">
+        <table className="h-full w-full min-w-[34rem] table-fixed whitespace-nowrap text-left">
+          <thead>
+            <tr className="bg-tint text-sm text-ink-3">
+              {['Ticket No.', 'Plate No.', 'Model', 'Vehicle Type', 'Location', 'Time In'].map((h) => (
+                <th key={h} className="truncate px-4 py-2 font-medium short:py-1">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="font-bold">
+              <td className="truncate px-4 py-3 text-lg font-extrabold text-accent short:py-1.5">{ticket.ticketNo}</td>
+              <td className="truncate px-4 py-3 short:py-1.5">{ticket.plateNo}</td>
+              <td className="truncate px-4 py-3 short:py-1.5">{ticket.model}</td>
+              <td className="truncate px-4 py-3 short:py-1.5">{typeLabel(ticket.type)}</td>
+              <td className="truncate px-4 py-3 short:py-1.5">{ordinal(ticket.floor)} Floor · {slotCode(ticket.type, ticket.slot)}</td>
+              <td className="truncate px-4 py-3 short:py-1.5">{new Date(ticket.timeIn).toLocaleTimeString('en-PH', { timeStyle: 'short' })}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </Card>
   );
