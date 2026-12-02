@@ -216,12 +216,14 @@ export default function PlayerBar() {
           </span>
           <span className="truncate text-xs text-muted">{current ? current.song.band : 'Pick a song to start'}</span>
         </div>
-        <div className="hidden min-w-0 max-w-40 flex-1 flex-col border-l border-border pl-4 text-xs text-muted xl:flex">
-          <span className="truncate">
-            prev → <span className="text-text">{prevNode ? prevNode.song.title : 'null'}</span>
+        <div className="hidden min-w-0 max-w-44 flex-1 flex-col gap-1.5 border-l border-border pl-4 text-[11px] xl:flex">
+          <span className="flex items-center gap-1.5 truncate">
+            <span className="inline-flex h-4 items-center rounded-sm bg-raised px-1.5 font-semibold uppercase tracking-[0.12em] text-muted">Prev</span>
+            <span className="truncate font-medium text-text">{prevNode ? prevNode.song.title : '—'}</span>
           </span>
-          <span className="truncate">
-            next → <span className="text-text">{nextNode ? nextNode.song.title : 'null'}</span>
+          <span className="flex items-center gap-1.5 truncate">
+            <span className="inline-flex h-4 items-center rounded-sm bg-raised px-1.5 font-semibold uppercase tracking-[0.12em] text-muted">Next</span>
+            <span className="truncate font-medium text-text">{nextNode ? nextNode.song.title : '—'}</span>
           </span>
         </div>
       </div>

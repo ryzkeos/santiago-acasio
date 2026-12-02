@@ -16,8 +16,8 @@ function credentialsError(username, password) {
   if (typeof username !== 'string' || typeof password !== 'string') {
     return 'Username and password are required';
   }
-  if (!/^[A-Za-z0-9_.-]{3,30}$/.test(username.trim())) {
-    return 'Username must be 3-30 characters: letters, numbers, _ . -';
+  if (!/^[A-Za-z0-9_.@-]{3,60}$/.test(username.trim())) {
+    return 'Username must be 3-60 characters: letters, numbers, _ . @ -';
   }
   if (password.length < 6) return 'Password must be at least 6 characters';
   if (Buffer.byteLength(password) > 72) return 'Password must be 72 bytes or fewer';

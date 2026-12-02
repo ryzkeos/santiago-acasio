@@ -7,5 +7,5 @@ createApp().listen(PORT, (err) => {
     console.error(err.code === 'EADDRINUSE' ? `Port ${PORT} is already in use` : err);
     process.exit(1);
   }
-  console.log(`Tracklink server on http://localhost:${PORT}`);
+  console.log(`TrackLink server on http://localhost:${PORT}`);
 });

@@ -60,14 +60,14 @@ export default function PlaylistArt({ playlist, nodes, onSetCover, onRemoveCover
           setError('');
           setOpen(true);
         }}
-        aria-label="Change playlist picture"
-        title="Change playlist picture"
+        aria-label="Update playlist cover"
+        title="Update playlist cover"
         className="group relative shrink-0 rounded-ctl shadow-[0_10px_30px_-12px_rgb(0_0_0/0.45)]"
       >
         <Art playlist={playlist} nodes={nodes} size={128} />
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-ctl bg-black/55 text-xs font-semibold text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
           <ImageIcon size={22} />
-          Change picture
+          Update cover
         </span>
       </button>
 

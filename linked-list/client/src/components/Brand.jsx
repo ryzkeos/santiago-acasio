@@ -21,7 +21,7 @@ export default function Brand({ size = 32, className = '' }) {
   return (
     <span className={`flex items-center gap-2.5 ${className}`}>
       <BrandMark size={size} />
-      <span className="font-display text-[22px] font-bold tracking-[-0.03em]">Tracklink</span>
+      <span className="font-display text-[22px] font-bold tracking-[-0.03em]">TrackLink</span>
     </span>
   );
 }

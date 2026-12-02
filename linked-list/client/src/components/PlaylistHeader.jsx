@@ -15,10 +15,6 @@ export default function PlaylistHeader({ playlist, nodes, onRename, onDelete, on
   const [busy, setBusy] = useState(false);
   const { current, isPlaying, play, pause } = usePlayer();
 
-  // HEAD and TAIL come from the list's own pointers
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const head = playlist.headId === null ? null : byId.get(playlist.headId);
-  const tail = playlist.tailId === null ? null : byId.get(playlist.tailId);
   const count = `${playlist.size} ${playlist.size === 1 ? 'song' : 'songs'}`;
 
   function startEditing() {
@@ -57,7 +53,7 @@ export default function PlaylistHeader({ playlist, nodes, onRename, onDelete, on
       <PlaylistArt playlist={playlist} nodes={nodes} onSetCover={onSetCover} onRemoveCover={onRemoveCover} />
 
       <div className="flex min-w-[240px] flex-1 flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-muted">Playlist, stored as a doubly linked list</span>
+        <span className="text-[13px] font-medium text-muted uppercase tracking-[0.14em]">Playlist</span>
         {editing ? (
           <form onSubmit={saveName} className="flex flex-wrap items-center gap-2">
             <label htmlFor="rename" className="sr-only">
@@ -122,13 +118,6 @@ export default function PlaylistHeader({ playlist, nodes, onRename, onDelete, on
             </button>
           )}
           <span>{count}</span>
-          {head ? (
-            <span>
-              head <span className="text-text">{head.song.title}</span>, tail <span className="text-text">{tail.song.title}</span>
-            </span>
-          ) : (
-            <span>head and tail are both null</span>
-          )}
         </div>
       </div>
 

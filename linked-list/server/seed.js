@@ -8,8 +8,8 @@ const { getDb, closeDb } = require('./db');
 const repo = require('./repo/playlistRepo');
 const { uploadsDir: defaultUploadsDir } = require('./config');
 
-const DEMO_USER = 'demo';
-const DEMO_PASSWORD = 'demo1234';
+const DEMO_USER = 'admin@local.com';
+const DEMO_PASSWORD = 'admin777';
 const PLAYLIST_NAME = 'Late Night Drive';
 const SEED_AUDIO_DIR = path.join(__dirname, 'seed-audio');
 const PLAYLIST_COVER = 'playlist-late-night-drive.jpg'; // in seed-audio/covers, copied to uploads
