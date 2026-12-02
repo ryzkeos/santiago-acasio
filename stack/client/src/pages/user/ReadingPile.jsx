@@ -32,7 +32,7 @@ export default function ReadingPile() {
 
       <div className="mt-6 flex flex-wrap gap-2">
         <button type="button" onClick={readNext} disabled={empty} className={`${button} bg-accent text-bg`}>
-          Read next
+          Read Next
         </button>
         <button type="button" onClick={() => setPeeked(pile.peek())} disabled={empty} className={`${button} bg-surface`}>
           Peek
@@ -51,7 +51,7 @@ export default function ReadingPile() {
       {empty ? (
         <div className="mt-6 rounded-[10px] bg-surface px-6 py-12 text-center">
           <p className="font-bold">Your pile is empty</p>
-          <p className="mt-1 text-sm text-muted">Open a comic and choose "Add to reading pile".</p>
+          <p className="mt-1 text-sm text-muted">Open a comic and choose "Add to Reading Pile".</p>
         </div>
       ) : (
         <ol className="mt-6 flex flex-col gap-2">

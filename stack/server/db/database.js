@@ -10,5 +10,6 @@ export function openDb(file) {
   // Databases made before covers existed: add the column once.
   const columns = db.prepare('PRAGMA table_info(comics)').all().map((c) => c.name);
   if (!columns.includes('cover_image')) db.exec('ALTER TABLE comics ADD COLUMN cover_image TEXT');
+  if (!columns.includes('story')) db.exec('ALTER TABLE comics ADD COLUMN story TEXT');
   return db;
 }

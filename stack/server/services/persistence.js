@@ -3,7 +3,7 @@ import { buildStack } from './stackOps.js';
 // The only tables that hold stacks, and the columns we write (besides id and stack_position).
 // Table names in SQL always come from this list, never from user input.
 const TABLES = {
-  comics: ['title', 'author', 'publisher', 'genre_id', 'category_id', 'release_year', 'description', 'cover_image'],
+  comics: ['title', 'author', 'publisher', 'genre_id', 'category_id', 'release_year', 'description', 'story', 'cover_image'],
   genres: ['name'],
   categories: ['name'],
   admins: ['username', 'password_hash'],

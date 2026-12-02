@@ -6,6 +6,7 @@ import ThemeToggle from './components/ThemeToggle.jsx';
 import { useStacks } from './context/StackContext.jsx';
 import Catalog from './pages/user/Catalog.jsx';
 import ComicDetails from './pages/user/ComicDetails.jsx';
+import ComicStory from './pages/user/ComicStory.jsx';
 import ReadingPile from './pages/user/ReadingPile.jsx';
 import Login from './pages/admin/Login.jsx';
 import ManageList from './pages/admin/ManageList.jsx';
@@ -39,7 +40,7 @@ function SearchBox() {
         value={text}
         onChange={onChange}
         aria-label="Search comics"
-        placeholder="Search by title or author"
+        placeholder="Search by Title or Author"
         className="min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none placeholder:text-muted"
       />
     </label>
@@ -81,6 +82,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Catalog />} />
           <Route path="/comics/:id" element={<ComicDetails />} />
+          <Route path="/comics/:id/story" element={<ComicStory />} />
           <Route path="/pile" element={<ReadingPile />} />
           <Route path="/admin/login" element={<Login />} />
           <Route path="/admin" element={<AdminRoute />}>

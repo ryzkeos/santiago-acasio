@@ -38,7 +38,7 @@ export default function ComicDetails() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-10">
-      <Link to="/" className="text-sm font-bold text-accent">← Back to catalog</Link>
+      <Link to="/" className="text-sm font-bold text-accent">← Back to Catalog</Link>
 
       {error && <p className="mt-6 font-bold">{error}</p>}
 
@@ -50,14 +50,22 @@ export default function ComicDetails() {
           <div className="flex-1">
             <h1 className="text-[34px] leading-tight font-extrabold tracking-[-1px]">{comic.title}</h1>
             <p className="mt-1 text-[15px] text-muted">by {comic.author}</p>
-            <button
-              type="button"
-              onClick={() => pile.add(comic)}
-              disabled={inPile}
-              className="mt-5 h-11 rounded-[10px] bg-accent px-5 text-sm font-bold text-bg disabled:bg-surface disabled:text-muted"
-            >
-              {inPile ? 'In your reading pile' : 'Add to reading pile'}
-            </button>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => pile.add(comic)}
+                disabled={inPile}
+                className="h-11 rounded-[10px] bg-accent px-5 text-sm font-bold text-bg disabled:bg-surface disabled:text-muted"
+              >
+                {inPile ? 'In Your Reading Pile' : 'Add to Reading Pile'}
+              </button>
+              <Link
+                to={`/comics/${comic.id}/story`}
+                className="flex h-11 items-center rounded-[10px] border border-border bg-raised px-5 text-sm font-bold hover:bg-active"
+              >
+                Read the Story
+              </Link>
+            </div>
             {comic.description && (
               <p className="mt-5 max-w-prose text-[15px] leading-relaxed text-soft">{comic.description}</p>
             )}

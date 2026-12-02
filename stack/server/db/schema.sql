@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS comics (
   category_id INTEGER NOT NULL REFERENCES categories(id),
   release_year INTEGER NOT NULL,
   description TEXT,
+  story TEXT, -- the full story summary shown on its own page
   cover_image TEXT, -- '/uploads/<file>' (JPG/PNG); NULL = pastel block
   stack_position INTEGER NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))

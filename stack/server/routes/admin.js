@@ -46,6 +46,7 @@ const KINDS = {
         out.release_year = year;
       }
       if (has('description')) out.description = text(body.description) || null;
+      if (has('story')) out.story = text(body.story) || null;
       // Optional: a new file replaces the cover; no file keeps the old one.
       if (body.cover) out.cover_image = saveCover(body.cover);
       return out;

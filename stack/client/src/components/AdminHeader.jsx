@@ -37,7 +37,7 @@ export default function AdminHeader({ me, onLogout }) {
 
       <div className="ml-auto flex items-center gap-2">
         <ThemeToggle />
-        <Link to="/" className={plain}>View site</Link>
+        <Link to="/" className={plain}>View Site</Link>
         {me && (
           <button type="button" onClick={onLogout} className="flex h-11 shrink-0 items-center rounded-[10px] bg-text px-4 text-sm font-bold text-bg">
             Log out
