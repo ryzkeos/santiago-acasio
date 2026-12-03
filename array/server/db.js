@@ -91,10 +91,10 @@ const insertUser = db.prepare(
   'INSERT INTO users (username, password_hash, full_name, role) VALUES (?, ?, ?, ?)'
 );
 
-// The admin login comes from ADMIN_USERNAME / ADMIN_PASSWORD in server/.env (defaults: admin / admin123).
+// The admin login comes from ADMIN_USERNAME / ADMIN_PASSWORD in server/.env (defaults: admin@local.com / admin777).
 // It is only used when the admin row is first created; after that the password lives in the database.
-const ADMIN_USERNAME = (process.env.ADMIN_USERNAME || 'admin').trim();
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+const ADMIN_USERNAME = (process.env.ADMIN_USERNAME || 'admin@local.com').trim();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin777';
 
 if (!db.prepare("SELECT 1 FROM users WHERE role = 'ADMIN'").get()) {
   insertUser.run(ADMIN_USERNAME, bcrypt.hashSync(ADMIN_PASSWORD, 10), 'Administrator', 'ADMIN');
