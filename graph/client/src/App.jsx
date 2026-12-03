@@ -56,10 +56,11 @@ function Dashboard({ user, onSignOut }) {
     () => (buyer && net ? routesFrom(net, buyer, shops).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity)) : shops),
     [net, shops, buyer],
   );
-  const has = (id, key) => (stock[id] ?? []).some((t) => normalizeTitle(t) === key);
+  const stockOf = (sh) => stock[sh.id] ?? sh.comics ?? [];
+  const has = (id, key) => stockOf(shops.find((x) => x.id === id) ?? {}).some((t) => normalizeTitle(t) === key);
   const comics = useMemo(() => {
     const byKey = new Map();
-    [...baseTitles, ...Object.values(stock).flat()].forEach((t) => byKey.has(normalizeTitle(t)) || byKey.set(normalizeTitle(t), t));
+    [...baseTitles, ...shops.flatMap(stockOf)].forEach((t) => byKey.has(normalizeTitle(t)) || byKey.set(normalizeTitle(t), t));
     return [...byKey]
       .map(([key, title]) => ({ key, title, count: shops.filter((s) => has(s.id, key)).length }))
       .sort((x, y) => x.title.localeCompare(y.title, undefined, { numeric: true, sensitivity: 'base' }));
@@ -116,7 +117,7 @@ function Dashboard({ user, onSignOut }) {
   }
 
   function changeStock(id, fn) {
-    const next = { ...stock, [id]: fn(stock[id] ?? []) };
+    const next = { ...stock, [id]: fn(stockOf(selected)) };
     setStock(next);
     store('stock', next);
   }
@@ -176,7 +177,7 @@ function Dashboard({ user, onSignOut }) {
           ) : (
             <BuyerPanel
               located={!!buyer} pinning={pinMode === 'buyer'} onPin={() => startPin('buyer')} onLocate={locate}
-              shop={selected} stock={selected ? stock[selected.id] ?? [] : []} admin={admin}
+              shop={selected} stock={selected ? stockOf(selected) : []} admin={admin}
               onAddStock={addStock} onRemoveStock={removeStock}
               routes={routes} routeIndex={routeIdx} onRoute={setRouteIdx} onSave={saveNav} saved={saved} onPick={setSelectedId}
             />

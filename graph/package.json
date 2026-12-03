@@ -10,7 +10,8 @@
     "start": "node server/src/index.js --prod",
     "build": "vite build",
     "test": "vitest run",
-    "seed": "node server/src/db/seed.js --reset"
+    "seed": "node server/src/db/seed.js --reset",
+    "seed:info": "node server/src/db/seed.js --info"
   },
   "dependencies": {
     "better-sqlite3": "12.11.1",

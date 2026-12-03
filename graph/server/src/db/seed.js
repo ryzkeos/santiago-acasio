@@ -60,7 +60,24 @@ export function seedDatabase(db) {
   return counts;
 }
 
+function info() {
+  const db = openDb(DB_PATH);
+  const rows = db.prepare(
+    `SELECT s.id, s.business_name AS name, s.address, l.title, l.price
+     FROM sellers s LEFT JOIN listings l ON l.seller_id = s.id ORDER BY s.id, l.title`,
+  ).all();
+  db.close();
+  const byId = new Map();
+  for (const r of rows) byId.set(r.id, [...(byId.get(r.id) ?? []), r]);
+  for (const [id, list] of byId) {
+    console.log(`S${id} · ${list[0].name} · ${list[0].address}`);
+    for (const l of list) if (l.title) console.log(`  ${l.title} · ₱${l.price}`);
+  }
+  console.log(`\n${byId.size} sellers, ${rows.filter((r) => r.title).length} listings`);
+}
+
 function main() {
+  if (process.argv.includes('--info')) return info();
   if (!process.argv.includes('--reset')) {
     console.error('Refusing to run: seeding DELETES all data. Use "npm run seed".');
     process.exit(1);
