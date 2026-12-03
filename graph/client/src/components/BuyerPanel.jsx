@@ -1,24 +1,83 @@
 import Field from './Field.jsx';
 
-export default function BuyerPanel({ filter, onFilter, pinning, onPin, onLocate, saved, onPick }) {
+const RANGES = [null, 2, 5, 10];
+const mins = (km) => Math.max(1, Math.round((km / 25) * 60));
+
+export default function BuyerPanel({
+  filter, onFilter, maxKm, onMaxKm, located, pinning, onPin, onLocate,
+  shop, routes, routeIndex, onRoute, onSave, saved, onPick,
+}) {
   return (
     <section aria-labelledby="buyer-heading" className="panel-form">
       <div className="panel-title-row">
         <h2 id="buyer-heading" className="panel-title">Find A Shop</h2>
       </div>
-      <Field id="filter" label="Filter" optional value={filter} onChange={onFilter} />
-      <div className="loc-stack">
-        <button type="button" className="btn btn--primary btn--block" onClick={onLocate}>Real Time Location</button>
-        <span className="or">or</span>
-        <button type="button" className="btn btn--secondary btn--block" onClick={onPin}>{pinning ? 'Click The Map…' : 'Click The Map'}</button>
-      </div>
-      {saved.length > 0 && (
-        <div className="saved-list">
-          <h3 className="step-title">Saved Navigations</h3>
-          {saved.map((s, i) => (
-            <button type="button" key={i} className="btn btn--link saved-item" onClick={() => onPick(s.id)}>
-              {s.name} · {s.km.toFixed(1)} km
+
+      <div className="block">
+        <h3 className="step-title">Filters</h3>
+        <Field id="filter" label="Name" optional value={filter} onChange={onFilter} />
+        <div className="chips" role="group" aria-label="Maximum distance">
+          {RANGES.map((r) => (
+            <button type="button" key={r ?? 'any'} className={`chip${maxKm === r ? ' chip--on' : ''}`} aria-pressed={maxKm === r} disabled={r !== null && !located} onClick={() => onMaxKm(r)}>
+              {r === null ? 'Any Distance' : `≤ ${r} km`}
             </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="block">
+        <h3 className="step-title">Your Location</h3>
+        <div className="loc-stack">
+          <button type="button" className="btn btn--primary btn--block" onClick={onLocate}>Real Time Location</button>
+          <span className="or">or</span>
+          <button type="button" className="btn btn--secondary btn--block" onClick={onPin}>{pinning ? 'Click The Map…' : 'Click The Map'}</button>
+        </div>
+      </div>
+
+      <div className="block">
+        <h3 className="step-title">Shop Details</h3>
+        {shop ? (
+          <div className="info">
+            <strong className="info-name">{shop.name}</strong>
+            {shop.street && <span className="muted">{shop.street}</span>}
+            {shop.brand && shop.brand !== shop.name && <span className="muted">{shop.brand}</span>}
+            <span className="mono small muted">{shop.lat.toFixed(5)}, {shop.lon.toFixed(5)}</span>
+            {shop.km != null && <span className="info-km">{shop.km.toFixed(1)} km · about {mins(shop.km)} min</span>}
+          </div>
+        ) : <p className="empty-note">Click a shop on the map or in the list.</p>}
+      </div>
+
+      <div className="block">
+        <h3 className="step-title">Routes</h3>
+        {routes.length ? (
+          <>
+            <ol className="route-list">
+              {routes.map((r, i) => (
+                <li key={i}>
+                  <label className={`route${i === routeIndex ? ' route--selected' : ''}`}>
+                    <input type="radio" name="route" aria-label={`Route ${i + 1}`} checked={i === routeIndex} onChange={() => onRoute(i)} />
+                    <span className="route-body">
+                      <span className="route-title">
+                        <span className="route-name">Route {i + 1}</span>
+                        {i === 0 && <span className="recommended-pill">Shortest</span>}
+                      </span>
+                      <span className="mono small muted">about {mins(r.km)} min</span>
+                    </span>
+                    <span className="result-km mono">{r.km.toFixed(1)}<span className="result-km-unit"> km</span></span>
+                  </label>
+                </li>
+              ))}
+            </ol>
+            <button type="button" className="btn btn--secondary btn--block" onClick={onSave}>Save Navigation</button>
+          </>
+        ) : <p className="empty-note">{located ? 'Pick a reachable shop to see routes.' : 'Set your location, then pick a shop.'}</p>}
+      </div>
+
+      {saved.length > 0 && (
+        <div className="block saved-list">
+          <h3 className="step-title">Saved Navigations</h3>
+          {saved.map((s) => (
+            <button type="button" key={s.id} className="btn btn--link saved-item" onClick={() => onPick(s.id)}>{s.name} · {s.km.toFixed(1)} km</button>
           ))}
         </div>
       )}

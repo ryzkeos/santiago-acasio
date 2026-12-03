@@ -7,7 +7,7 @@ import MapPanel from './components/MapPanel.jsx';
 import StatusBar from './components/StatusBar.jsx';
 import AuthPage from './components/AuthPage.jsx';
 import * as api from './services/api.js';
-import { loadNet, routesFrom } from './services/roads.js';
+import { alternatives, loadNet, routesFrom } from './services/roads.js';
 
 const load = (k, d) => {
   try {
@@ -35,7 +35,8 @@ function Dashboard({ user, onSignOut }) {
   const [mode, setMode] = useState('buyer');
   const [pinMode, setPinMode] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
-  const [panelsOpen, setPanelsOpen] = useState(true);
+  const [maxKm, setMaxKm] = useState(null);
+  const [routeIdx, setRouteIdx] = useState(0);
   const [status, setStatus] = useState({ tone: 'info', text: 'Ready.' });
 
   const say = (tone, text) => setStatus({ tone, text });
@@ -50,8 +51,14 @@ function Dashboard({ user, onSignOut }) {
     () => (buyer && net ? routesFrom(net, buyer, shops).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity)) : shops),
     [net, shops, buyer],
   );
-  const rows = routed.filter((r) => r.name.toLowerCase().includes(filter.trim().toLowerCase()));
-  const selected = rows.find((r) => r.id === selectedId && r.line) ?? rows.find((r) => r.line) ?? null;
+  const rows = routed.filter(
+    (r) => r.name.toLowerCase().includes(filter.trim().toLowerCase()) && (maxKm === null || r.km == null || r.km <= maxKm),
+  );
+  const selected = rows.find((r) => r.id === selectedId) ?? (buyer ? rows.find((r) => r.line) ?? null : null);
+  const routes = useMemo(() => (net && buyer && selected?.line ? alternatives(net, buyer, selected, 3) : []), [net, buyer, selected?.id]);
+  const route = routes[routeIdx] ?? routes[0] ?? null;
+
+  useEffect(() => setRouteIdx(0), [selected?.id, buyer]);
 
   function changeMode(next) {
     setMode(next);
@@ -98,8 +105,8 @@ function Dashboard({ user, onSignOut }) {
   }
 
   function saveNav() {
-    if (!selected?.km) return say('error', 'Select a shop first.');
-    const next = [{ id: selected.id, name: selected.name, km: selected.km }, ...saved.filter((s) => s.id !== selected.id)];
+    if (!route) return say('error', 'Select a shop first.');
+    const next = [{ id: selected.id, name: selected.name, km: route.km }, ...saved.filter((s) => s.id !== selected.id)];
     setSaved(next);
     store(`navs_${user.id}`, next);
     say('success', 'Navigation saved.');
@@ -114,7 +121,12 @@ function Dashboard({ user, onSignOut }) {
           {mode === 'seller' && admin ? (
             <SellerPanel name={shopName} onName={setShopName} pin={shopPin} pinning={pinMode === 'shop'} onPin={() => startPin('shop')} onSave={saveShop} />
           ) : (
-            <BuyerPanel filter={filter} onFilter={setFilter} pinning={pinMode === 'buyer'} onPin={() => startPin('buyer')} onLocate={locate} saved={saved} onPick={setSelectedId} />
+            <BuyerPanel
+              filter={filter} onFilter={setFilter} maxKm={maxKm} onMaxKm={setMaxKm} located={!!buyer}
+              pinning={pinMode === 'buyer'} onPin={() => startPin('buyer')} onLocate={locate}
+              shop={selected} routes={routes} routeIndex={routeIdx} onRoute={setRouteIdx} onSave={saveNav}
+              saved={saved} onPick={setSelectedId}
+            />
           )}
         </aside>
 
@@ -124,7 +136,7 @@ function Dashboard({ user, onSignOut }) {
               shops={rows}
               buyer={buyer}
               shopPin={shopPin}
-              line={selected?.line ?? null}
+              line={route?.line ?? null}
               selectedId={selected?.id ?? null}
               pinMode={pinMode}
               onPin={handlePin}
@@ -138,18 +150,12 @@ function Dashboard({ user, onSignOut }) {
               <li><span className="legend-line" />Route</li>
             </ul>
 
-            <div className="floating">
-              <button type="button" className="btn btn--secondary btn--inline floating-toggle" aria-expanded={panelsOpen} onClick={() => setPanelsOpen((o) => !o)}>
-                {panelsOpen ? 'Hide Panels' : 'Show Panels'}
-              </button>
-              {panelsOpen && (
-                <div className="results">
-                  <ResultsTable rows={rows} located={!!buyer} selectedId={selected?.id ?? null} onSelect={setSelectedId} onSave={saveNav} canSave={!!selected?.km} />
-                </div>
-              )}
-            </div>
           </section>
         </main>
+
+        <aside className="aside aside--right" aria-label="All shops">
+          <ResultsTable rows={rows} total={routed.length} located={!!buyer} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
+        </aside>
       </div>
 
       <StatusBar status={status} graph={net && { vertices: net.n, edges: net.e }} />

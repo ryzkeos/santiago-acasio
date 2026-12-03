@@ -41,7 +41,7 @@ export default function MapPanel({ shops, buyer, shopPin, line, selectedId, pinM
     });
     if (buyer) dot([buyer.lat, buyer.lon], 'pt--buyer', 10).bindTooltip('You');
     if (shopPin) dot([shopPin.lat, shopPin.lon], 'pt--new', 10).bindTooltip('New shop');
-    const room = box.current.clientWidth > 900 ? 400 : 40;
+    const room = box.current.clientWidth > 900 ? 40 : 40;
     const opts = { paddingTopLeft: [40, 40], paddingBottomRight: [room, 40] };
     if (line) m.fitBounds(L.polyline(line).getBounds(), opts);
     else if (!fitted.current && shops.length) {

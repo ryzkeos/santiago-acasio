@@ -1,11 +1,10 @@
-export default function ResultsTable({ rows, located, selectedId, onSelect, onSave, canSave }) {
+export default function ResultsTable({ rows, total, located, selectedId, onSelect }) {
   const first = rows.find((r) => r.line)?.id;
   return (
     <section className="card" aria-labelledby="results-heading">
       <div className="card-head">
-        <h2 id="results-heading" className="section-heading">Results</h2>
-        <span className="card-sub">{rows.length} {rows.length === 1 ? 'Shop' : 'Shops'}</span>
-        <button type="button" className="btn btn--primary btn--push" onClick={onSave} disabled={!canSave}>Save Navigation</button>
+        <h2 id="results-heading" className="section-heading">All Shops</h2>
+        <span className="card-sub">{rows.length === total ? total : `${rows.length} Of ${total}`} {total === 1 ? 'Shop' : 'Shops'}</span>
       </div>
       {rows.length === 0 ? (
         <p className="empty">No shops.</p>
@@ -16,7 +15,7 @@ export default function ResultsTable({ rows, located, selectedId, onSelect, onSa
             return (
               <li key={r.id}>
                 <label className={`result${off ? ' result--unreachable' : r.id === selectedId ? ' result--nearest' : ''}`}>
-                  <input type="radio" name="shop" aria-label={`Select ${r.name}`} checked={selectedId === r.id} disabled={!r.line} onChange={() => onSelect(r.id)} />
+                  <input type="radio" name="shop" aria-label={`Select ${r.name}`} checked={selectedId === r.id} disabled={located && !r.line} onChange={() => onSelect(r.id)} />
                   <span className="result-body">
                     <span className="result-title">
                       <span className="seller-name">{r.name}</span>

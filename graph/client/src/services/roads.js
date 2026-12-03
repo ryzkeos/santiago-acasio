@@ -22,11 +22,8 @@ const nearest = (n, p) => {
   return best;
 };
 
-// One Dijkstra run over the real road graph from `from`, then a road polyline to every shop.
-export function routesFrom(net, from, shops) {
-  const { n, e, adj } = net;
-  const p0 = [from.lat, from.lon];
-  const s = nearest(n, p0);
+function dijkstra(net, s, pen) {
+  const { n, adj } = net;
   const dist = new Float64Array(n.length).fill(Infinity);
   const prev = new Int32Array(n.length).fill(-1);
   const pe = new Int32Array(n.length);
@@ -65,24 +62,64 @@ export function routesFrom(net, from, shops) {
     const [d, u] = pop();
     if (d > dist[u]) continue;
     for (const [v, len, ei, rev] of adj[u]) {
-      if (d + len < dist[v]) {
-        dist[v] = d + len;
+      const nd = d + len * (pen ? pen[ei] : 1);
+      if (nd < dist[v]) {
+        dist[v] = nd;
         prev[v] = u;
         pe[v] = ei;
         pr[v] = rev;
-        push([d + len, v]);
+        push([nd, v]);
       }
     }
   }
+  return { dist, prev, pe, pr };
+}
+
+function build(net, r, s, t, p0, p1) {
+  const { n, e } = net;
+  if (!Number.isFinite(r.dist[t])) return null;
+  const mid = [];
+  const used = [];
+  let road = 0;
+  for (let v = t; v !== s; v = r.prev[v]) {
+    const [, , len, pts] = e[r.pe[v]];
+    road += len;
+    used.push(r.pe[v]);
+    mid.unshift(...(r.pr[v] ? [...pts].reverse() : pts), n[v]);
+  }
+  return { km: (meters(p0, n[s]) + road + meters(n[t], p1)) / 1000, line: [p0, n[s], ...mid, p1], used };
+}
+
+// One Dijkstra run over the real road graph from `from`, then the shortest road route to every shop.
+export function routesFrom(net, from, shops) {
+  const p0 = [from.lat, from.lon];
+  const s = nearest(net.n, p0);
+  const r = dijkstra(net, s, null);
   return shops.map((sh) => {
     const p1 = [sh.lat, sh.lon];
-    const t = nearest(n, p1);
-    if (!Number.isFinite(dist[t])) return { ...sh, km: null, line: null };
-    const mid = [];
-    for (let v = t; v !== s; v = prev[v]) {
-      const pts = e[pe[v]][3];
-      mid.unshift(...(pr[v] ? [...pts].reverse() : pts), n[v]);
-    }
-    return { ...sh, km: (meters(p0, n[s]) + dist[t] + meters(n[t], p1)) / 1000, line: [p0, n[s], ...mid, p1] };
+    const route = build(net, r, s, nearest(net.n, p1), p0, p1);
+    return route ? { ...sh, km: route.km, line: route.line } : { ...sh, km: null, line: null };
   });
+}
+
+// Up to `k` different road routes to one shop, shortest first. Roads already used are penalised on each pass.
+export function alternatives(net, from, shop, k = 3) {
+  const p0 = [from.lat, from.lon];
+  const p1 = [shop.lat, shop.lon];
+  const s = nearest(net.n, p0);
+  const t = nearest(net.n, p1);
+  const pen = new Float32Array(net.e.length).fill(1);
+  const seen = new Set();
+  const out = [];
+  for (let i = 0; i < k * 3 && out.length < k; i++) {
+    const route = build(net, dijkstra(net, s, pen), s, t, p0, p1);
+    if (!route) break;
+    const key = route.used.join(',');
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push({ km: route.km, line: route.line });
+    }
+    route.used.forEach((ei) => { pen[ei] *= 3; });
+  }
+  return out.sort((a, b) => a.km - b.km);
 }
