@@ -212,18 +212,18 @@ export default function PlayerBar() {
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-semibold" aria-live="polite">
-            {current ? current.song.title : 'Nothing playing'}
+            {current ? current.song.title : 'Nothing Playing'}
           </span>
-          <span className="truncate text-xs text-muted">{current ? current.song.band : 'Pick a song to start'}</span>
+          <span className="truncate text-xs text-muted">{current ? current.song.band : 'Pick a Song to Start'}</span>
         </div>
         <div className="hidden min-w-0 max-w-44 flex-1 flex-col gap-1.5 border-l border-border pl-4 text-[11px] xl:flex">
           <span className="flex items-center gap-1.5 truncate">
-            <span className="inline-flex h-4 items-center rounded-sm bg-raised px-1.5 font-semibold uppercase tracking-[0.12em] text-muted">Prev</span>
-            <span className="truncate font-medium text-text">{prevNode ? prevNode.song.title : '—'}</span>
+            <span className="inline-flex h-4 items-center rounded-sm bg-raised px-1.5 font-semibold uppercase tracking-[0.12em] text-muted">Previous</span>
+            <span className="truncate font-medium text-text">{prevNode ? prevNode.song.title : 'None'}</span>
           </span>
           <span className="flex items-center gap-1.5 truncate">
-            <span className="inline-flex h-4 items-center rounded-sm bg-raised px-1.5 font-semibold uppercase tracking-[0.12em] text-muted">Next</span>
-            <span className="truncate font-medium text-text">{nextNode ? nextNode.song.title : '—'}</span>
+            <span className="inline-flex h-4 items-center rounded-sm bg-raised px-1.5 font-semibold uppercase tracking-[0.12em] text-muted">Up Next</span>
+            <span className="truncate font-medium text-text">{nextNode ? nextNode.song.title : 'None'}</span>
           </span>
         </div>
       </div>
@@ -235,7 +235,7 @@ export default function PlayerBar() {
             type="button"
             onClick={prev}
             disabled={!prevNode}
-            aria-label={prevNode ? `Previous: ${prevNode.song.title}` : 'Previous song'}
+            aria-label={prevNode ? `Previous: ${prevNode.song.title}` : 'Previous Song'}
             title="Previous (Shift+←)"
             className={skip}
           >
@@ -254,7 +254,7 @@ export default function PlayerBar() {
             type="button"
             onClick={next}
             disabled={!nextNode}
-            aria-label={nextNode ? `Next: ${nextNode.song.title}` : 'Next song'}
+            aria-label={nextNode ? `Next: ${nextNode.song.title}` : 'Next Song'}
             title="Next (Shift+→)"
             className={skip}
           >

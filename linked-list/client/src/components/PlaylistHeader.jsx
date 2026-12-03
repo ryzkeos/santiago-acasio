@@ -87,14 +87,14 @@ export default function PlaylistHeader({ playlist, nodes, onRename, onDelete, on
         ) : (
           <div className="flex items-center gap-2">
             <h1 className="min-w-0 break-words font-display text-3xl font-bold leading-tight sm:text-[40px]">{playlist.name}</h1>
-            <button type="button" onClick={startEditing} aria-label="Rename playlist" title="Rename playlist" className={iconButton}>
+            <button type="button" onClick={startEditing} aria-label="Rename Playlist" title="Rename Playlist" className={iconButton}>
               <PencilIcon />
             </button>
             <button
               type="button"
               onClick={() => setConfirming(true)}
-              aria-label="Delete playlist"
-              title="Delete playlist"
+              aria-label="Delete Playlist"
+              title="Delete Playlist"
               className={iconButton}
             >
               <TrashIcon />
@@ -114,14 +114,14 @@ export default function PlaylistHeader({ playlist, nodes, onRename, onDelete, on
               className="flex h-11 items-center gap-2 rounded-full bg-accent pl-4 pr-5 text-sm font-semibold text-on-accent transition-transform hover:brightness-110 active:scale-95"
             >
               {isPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-              {isPlaying ? 'Pause' : current ? 'Resume' : 'Play from head'}
+              {isPlaying ? 'Pause' : current ? 'Resume' : 'Play'}
             </button>
           )}
           <span>{count}</span>
         </div>
       </div>
 
-      <Modal open={confirming} onClose={() => !busy && setConfirming(false)} title="Delete this playlist?">
+      <Modal open={confirming} onClose={() => !busy && setConfirming(false)} title="Delete This Playlist?">
         <p className="text-sm text-soft">
           “{playlist.name}” and its {count} will be deleted. Your uploaded songs stay in your library.
         </p>
@@ -140,7 +140,7 @@ export default function PlaylistHeader({ playlist, nodes, onRename, onDelete, on
             disabled={busy}
             className="h-11 rounded-ctl bg-danger px-4 text-sm font-semibold text-on-danger hover:brightness-110"
           >
-            Delete playlist
+            Delete Playlist
           </button>
         </div>
       </Modal>

@@ -35,7 +35,7 @@ function NewPlaylist({ onCreate }) {
         className="flex h-11 items-center gap-2 rounded-ctl border border-border px-3.5 text-sm font-medium text-text hover:bg-active"
       >
         <PlusIcon size={16} />
-        New playlist
+        New Playlist
       </button>
     );
   }
@@ -50,7 +50,7 @@ function NewPlaylist({ onCreate }) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-        placeholder="Playlist name"
+        placeholder="Playlist Name"
         maxLength={60}
         autoFocus
         required
@@ -85,7 +85,7 @@ function NewPlaylist({ onCreate }) {
 
 export default function Sidebar({ playlists, activeId, user, onCreate, onLogout }) {
   const { isDark, toggle } = useTheme();
-  const toggleLabel = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+  const toggleLabel = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
 
   return (
     <nav
@@ -108,7 +108,7 @@ export default function Sidebar({ playlists, activeId, user, onCreate, onLogout 
       <NewPlaylist onCreate={onCreate} />
 
       <div className="flex flex-col gap-1">
-        <h2 className="px-2.5 pb-1.5 text-[13px] font-medium text-muted">Your playlists</h2>
+        <h2 className="px-2.5 pb-1.5 text-[13px] font-medium text-muted">Your Playlists</h2>
         {playlists === null && <span className="px-2.5 text-sm text-muted">Loading…</span>}
         {playlists && playlists.length === 0 && (
           <span className="px-2.5 text-sm text-muted">No playlists yet. Create one to start.</span>
@@ -151,13 +151,13 @@ export default function Sidebar({ playlists, activeId, user, onCreate, onLogout 
         </div>
         <div className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="truncate text-sm font-semibold">{user.username}</span>
-          <span className="text-xs text-muted">Signed in</span>
+          <span className="text-xs text-muted">Signed In</span>
         </div>
         <button
           type="button"
           onClick={onLogout}
-          aria-label="Log out"
-          title="Log out"
+          aria-label="Log Out"
+          title="Log Out"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl text-muted hover:bg-active hover:text-text"
         >
           <LogoutIcon size={18} />

@@ -230,7 +230,7 @@ router.patch('/:id/nodes/:nodeId/move', (req, res) => {
   const body = req.body || {};
   mutate(req, res, (list) => {
     const node = nodeInList(list, toId(req.params.nodeId), 404, 'Node not found');
-    if (!('afterId' in body)) throw httpError(400, 'afterId is required (null moves the node to the head)');
+    if (!('afterId' in body)) throw httpError(400, 'afterId is required (use null to move the song to the top)');
     if (body.afterId === null) return list.moveToHead(node.id);
     const target = nodeInList(list, body.afterId, 400, 'afterId must be null or a node of this playlist');
     return list.moveAfter(node.id, target.id);

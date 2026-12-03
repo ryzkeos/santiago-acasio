@@ -102,9 +102,9 @@ function AddSongForm({ nodes, onInsert, onClose }) {
   const radio = 'h-4 w-4 accent-[var(--accent)]';
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-1 rounded-ctl bg-bg p-1" role="group" aria-label="Where the song comes from">
-        {tab('library', 'From my library')}
-        {tab('upload', 'Upload new')}
+      <div className="grid grid-cols-2 gap-1 rounded-ctl bg-bg p-1" role="group" aria-label="Where the Song Comes From">
+        {tab('library', 'From My Library')}
+        {tab('upload', 'Upload New')}
       </div>
 
       {source === 'library' ? (
@@ -134,7 +134,7 @@ function AddSongForm({ nodes, onInsert, onClose }) {
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="song-file" className="text-sm font-medium">
-              MP3 file
+              MP3 File
             </label>
             <input
               id="song-file"
@@ -147,7 +147,7 @@ function AddSongForm({ nodes, onInsert, onClose }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="song-title" className="text-sm font-medium">
-              Song title
+              Song Title
             </label>
             <input id="song-title" className={field} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
           </div>
@@ -161,14 +161,14 @@ function AddSongForm({ nodes, onInsert, onClose }) {
       )}
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm font-medium">Where it goes</legend>
+        <legend className="mb-1 text-sm font-medium">Placement</legend>
         <label className="flex min-h-11 items-center gap-3 px-1">
           <input type="radio" name="where" className={radio} checked={where === 'head'} onChange={() => setWhere('head')} />
-          <span className="text-sm">At the start (becomes the head)</span>
+          <span className="text-sm">At the Start</span>
         </label>
         <label className="flex min-h-11 items-center gap-3 px-1">
           <input type="radio" name="where" className={radio} checked={where === 'tail'} onChange={() => setWhere('tail')} />
-          <span className="text-sm">At the end (becomes the tail)</span>
+          <span className="text-sm">At the End</span>
         </label>
         <div className="flex min-h-11 items-center gap-3 px-1">
           <input
@@ -180,7 +180,7 @@ function AddSongForm({ nodes, onInsert, onClose }) {
             onChange={() => setWhere('index')}
           />
           <label htmlFor="where-index" className="text-sm">
-            At position
+            At Position
           </label>
           <input
             type="number"
@@ -211,7 +211,7 @@ function AddSongForm({ nodes, onInsert, onClose }) {
             After
           </label>
           <select
-            aria-label="Insert after this song"
+            aria-label="Insert After This Song"
             disabled={size === 0}
             value={afterId}
             onFocus={() => setWhere('after')}
@@ -246,7 +246,7 @@ function AddSongForm({ nodes, onInsert, onClose }) {
           disabled={busy}
           className="h-11 rounded-ctl bg-accent px-4 text-sm font-semibold text-on-accent hover:brightness-110"
         >
-          {busy ? 'Adding…' : 'Add to playlist'}
+          {busy ? 'Adding…' : 'Add to Playlist'}
         </button>
       </div>
     </form>
@@ -255,7 +255,7 @@ function AddSongForm({ nodes, onInsert, onClose }) {
 
 export default function AddSongDialog({ open, onClose, nodes, onInsert }) {
   return (
-    <Modal open={open} onClose={onClose} title="Add a song">
+    <Modal open={open} onClose={onClose} title="Add a Song">
       <AddSongForm nodes={nodes} onInsert={onInsert} onClose={onClose} />
     </Modal>
   );

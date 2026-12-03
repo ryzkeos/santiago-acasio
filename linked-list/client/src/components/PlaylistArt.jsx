@@ -60,8 +60,8 @@ export default function PlaylistArt({ playlist, nodes, onSetCover, onRemoveCover
           setError('');
           setOpen(true);
         }}
-        aria-label="Update playlist cover"
-        title="Update playlist cover"
+        aria-label="Update Playlist Cover"
+        title="Update Playlist Cover"
         className="group relative shrink-0 rounded-ctl shadow-[0_10px_30px_-12px_rgb(0_0_0/0.45)]"
       >
         <Art playlist={playlist} nodes={nodes} size={128} />
@@ -71,7 +71,7 @@ export default function PlaylistArt({ playlist, nodes, onSetCover, onRemoveCover
         </span>
       </button>
 
-      <Modal open={open} onClose={() => !busy && setOpen(false)} title="Playlist picture">
+      <Modal open={open} onClose={() => !busy && setOpen(false)} title="Playlist Picture">
         <div className="flex flex-wrap items-center gap-5">
           <Art playlist={playlist} nodes={nodes} size={160} />
           <div className="flex min-w-[180px] flex-1 flex-col gap-2">
@@ -88,7 +88,7 @@ export default function PlaylistArt({ playlist, nodes, onSetCover, onRemoveCover
           </p>
         )}
         <p className="sr-only" role="status" aria-live="polite">
-          {busy ? 'Saving the picture…' : ''}
+          {busy ? 'Saving the Picture…' : ''}
         </p>
 
         <input ref={input} type="file" accept={TYPES.join(',')} onChange={choose} className="sr-only" tabIndex={-1} aria-hidden="true" />
@@ -111,7 +111,7 @@ export default function PlaylistArt({ playlist, nodes, onSetCover, onRemoveCover
             className="flex h-11 items-center gap-2 rounded-ctl bg-accent px-4 text-sm font-semibold text-on-accent hover:brightness-110"
           >
             <UploadIcon size={16} />
-            {busy ? 'Saving…' : playlist.coverUrl ? 'Upload a new picture' : 'Upload picture'}
+            {busy ? 'Saving…' : playlist.coverUrl ? 'Upload a New Picture' : 'Upload Picture'}
           </button>
         </div>
       </Modal>

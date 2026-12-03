@@ -39,7 +39,7 @@ export default function TrackList({ nodes, query, hits, onMove, onEdit, onRemove
     const from = nodes.findIndex((n) => n.id === active.id);
     const to = nodes.findIndex((n) => n.id === over.id);
     const reordered = arrayMove(nodes, from, to);
-    // the server moves one node: after the node now above it, or to the head
+    // the server moves one song: after the song now above it, or to the top
     const afterId = to === 0 ? null : reordered[to - 1].id;
     onMove(active.id, afterId, reordered);
   }
@@ -47,9 +47,9 @@ export default function TrackList({ nodes, query, hits, onMove, onEdit, onRemove
   if (nodes.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-card bg-panel px-6 py-12 text-center">
-        <p className="font-display text-lg font-bold">No songs in this playlist yet</p>
+        <p className="font-display text-lg font-bold">No Songs in This Playlist Yet</p>
         <p className="max-w-sm text-sm text-muted">
-          An empty list has no head and no tail. Add a song and it becomes both.
+          Add your first song to get started.
         </p>
         <button
           type="button"
@@ -57,7 +57,7 @@ export default function TrackList({ nodes, query, hits, onMove, onEdit, onRemove
           className="mt-1 flex h-11 items-center gap-2 rounded-ctl bg-accent px-4 text-sm font-semibold text-on-accent hover:brightness-110"
         >
           <PlusIcon size={16} />
-          Add song
+          Add Song
         </button>
       </div>
     );
@@ -72,7 +72,7 @@ export default function TrackList({ nodes, query, hits, onMove, onEdit, onRemove
       accessibility={{ announcements }}
     >
       <SortableContext items={nodes.map((n) => n.id)} strategy={verticalListSortingStrategy}>
-        <ul className="flex flex-col gap-0.5 rounded-card bg-panel p-1.5" aria-label="Songs in playlist order">
+        <ul className="flex flex-col gap-0.5 rounded-card bg-panel p-1.5" aria-label="Songs in Playlist Order">
           {nodes.map((node, i) => (
             <TrackRow
               key={node.id}

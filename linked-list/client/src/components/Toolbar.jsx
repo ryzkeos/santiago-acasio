@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDownIcon, PlusIcon, SearchIcon, SortIcon } from './icons';
 
 const SORTS = [
-  { by: 'title', dir: 'asc', label: 'Title, A to Z' },
-  { by: 'title', dir: 'desc', label: 'Title, Z to A' },
-  { by: 'band', dir: 'asc', label: 'Band, A to Z' },
-  { by: 'band', dir: 'desc', label: 'Band, Z to A' },
+  { by: 'title', dir: 'asc', label: 'Title (A to Z)' },
+  { by: 'title', dir: 'desc', label: 'Title (Z to A)' },
+  { by: 'band', dir: 'asc', label: 'Band (A to Z)' },
+  { by: 'band', dir: 'desc', label: 'Band (Z to A)' },
 ];
 
 function SortMenu({ onSort, disabled }) {
@@ -66,7 +66,7 @@ export default function Toolbar({ query, onQuery, hits, size, onSort, onAdd }) {
   let status = '';
   if (searching && hits) {
     const found = hits.matches.size;
-    status = `${found === 0 ? 'No matches' : `${found} ${found === 1 ? 'match' : 'matches'}`} · checked ${hits.checked} ${hits.checked === 1 ? 'node' : 'nodes'}`;
+    status = found === 0 ? 'No Matches Found' : `${found} ${found === 1 ? 'Match' : 'Matches'} Found`;
   }
 
   return (
@@ -74,13 +74,13 @@ export default function Toolbar({ query, onQuery, hits, size, onSort, onAdd }) {
       <div className="flex flex-wrap items-center gap-2.5">
         <label className="flex h-11 min-w-[260px] flex-1 items-center gap-2 rounded-ctl border border-border bg-raised px-3.5 text-muted focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
           <SearchIcon size={16} />
-          <span className="sr-only">Search songs</span>
+          <span className="sr-only">Search Songs</span>
           <input
             type="search"
             value={query}
             onChange={(e) => onQuery(e.target.value)}
             maxLength={100}
-            placeholder="Search title or band (linear search)"
+            placeholder="Search by Title or Band"
             className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-muted"
           />
         </label>
@@ -91,7 +91,7 @@ export default function Toolbar({ query, onQuery, hits, size, onSort, onAdd }) {
           className="flex h-11 items-center gap-2 rounded-ctl bg-accent px-4 text-sm font-semibold text-on-accent hover:brightness-110"
         >
           <PlusIcon size={16} />
-          Add song
+          Add Song
         </button>
       </div>
       {/* the live region stays mounted so screen readers hear the result; it takes no room when empty */}

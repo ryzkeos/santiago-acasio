@@ -88,16 +88,16 @@ export default function MainPage() {
 
         {playlists && playlists.length === 0 && !loadError && (
           <div className="m-auto flex max-w-sm flex-col items-center gap-2 text-center">
-            <h1 className="font-display text-2xl font-bold">Make your first playlist</h1>
+            <h1 className="font-display text-2xl font-bold">Make Your First Playlist</h1>
             <p className="text-sm text-muted">
-              Use “New playlist” in the sidebar. Each playlist is a doubly linked list you can watch as you edit it.
+              Use “New Playlist” in the sidebar to create your first one.
             </p>
           </div>
         )}
 
         {list.status === 'loading' && (
           <p className="text-sm text-muted" role="status">
-            Loading playlist…
+            Loading Playlist…
           </p>
         )}
         {list.status === 'error' && (
@@ -133,7 +133,7 @@ export default function MainPage() {
                 <button
                   type="button"
                   onClick={list.dismissNotice}
-                  aria-label="Dismiss message"
+                  aria-label="Dismiss Message"
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-active"
                 >
                   <CloseIcon size={16} />

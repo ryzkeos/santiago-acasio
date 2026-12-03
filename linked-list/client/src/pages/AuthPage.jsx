@@ -12,24 +12,21 @@ const PREVIEW = [
   { title: 'Rearview', band: 'The Low Tides', cover: '/covers/seed-4.jpg' },
 ];
 
-// The brand panel: a small playlist drawn as the list it is, linking up node by node on load.
+// The brand panel: a small example playlist that fades in on load.
 function BrandPanel() {
   return (
     <section className="relative hidden flex-1 flex-col justify-between overflow-hidden bg-panel p-10 lg:flex">
       <Brand size={36} />
       <div className="flex max-w-lg flex-col gap-8">
         <h1 className="font-display text-[44px] font-bold leading-[1.05] tracking-[-0.03em]">
-          Every playlist is a linked list you can watch.
+          Your Music, In The Order You Choose.
         </h1>
         <p className="max-w-md text-base leading-relaxed text-muted">
-          Upload your band’s MP3s, put them in order, and see each head, tail and pointer change as you edit and play.
+          Upload your band’s MP3s, arrange them into playlists, and play them back in a clean, simple player.
         </p>
-        <ol className="flex flex-col gap-2" aria-label="Example playlist">
-          <li className="link-in text-xs font-semibold text-accent-text" style={{ '--i': 0 }}>
-            HEAD
-          </li>
+        <ol className="flex flex-col gap-2" aria-label="Example Playlist">
           {PREVIEW.map((s, i) => (
-            <li key={s.title} className="link-in flex flex-col gap-2" style={{ '--i': i + 1 }}>
+            <li key={s.title} className="link-in flex flex-col gap-2" style={{ '--i': i }}>
               <div className="flex items-center gap-3 rounded-ctl border border-border bg-raised p-2 pr-4" style={{ marginLeft: i * 28 }}>
                 <Cover src={s.cover} size={40} />
                 <span className="flex flex-col">
@@ -37,17 +34,14 @@ function BrandPanel() {
                   <span className="text-xs text-muted">{s.band}</span>
                 </span>
                 <span className="ml-auto pl-6 text-[11px] text-muted">
-                  prev {i === 0 ? 'null' : `#${i}`}, next {i === PREVIEW.length - 1 ? 'null' : `#${i + 2}`}
+                  Track {i + 1}
                 </span>
               </div>
             </li>
           ))}
-          <li className="link-in text-xs font-semibold text-accent-text" style={{ '--i': PREVIEW.length + 1, marginLeft: (PREVIEW.length - 1) * 28 }}>
-            TAIL
-          </li>
         </ol>
       </div>
-      <p className="text-xs text-muted">A data structures class project. Insert O(1) at the ends, search O(n), merge sort O(n log n).</p>
+      <p className="text-xs text-muted">Private by default. Your songs and playlists stay yours.</p>
     </section>
   );
 }
@@ -92,7 +86,7 @@ export default function AuthPage() {
       <button
         type="button"
         onClick={toggle}
-        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         className="fixed right-4 top-4 flex h-11 w-11 items-center justify-center rounded-ctl border border-border bg-raised text-text"
       >
         {isDark ? <SunIcon /> : <MoonIcon />}
@@ -101,13 +95,13 @@ export default function AuthPage() {
       <div className="flex flex-1 items-center justify-center p-4 lg:max-w-[560px]">
       <div className="w-full max-w-sm">
         <Brand className="mb-8 lg:hidden" />
-        <h2 className="mb-1 font-display text-2xl font-bold">{isLogin ? 'Welcome back' : 'Create your account'}</h2>
+        <h2 className="mb-1 font-display text-2xl font-bold">{isLogin ? 'Welcome Back' : 'Create Your Account'}</h2>
         <p className="mb-6 text-sm text-muted">{isLogin ? 'Log in to your playlists.' : 'Your songs and playlists stay private to you.'}</p>
 
         <div className="mb-6 grid grid-cols-2 gap-1 rounded-ctl bg-bg p-1" role="group" aria-label="Log in or create an account">
           {[
-            ['login', 'Log in'],
-            ['register', 'Create account'],
+            ['login', 'Log In'],
+            ['register', 'Create Account'],
           ].map(([value, label]) => (
             <button
               key={value}
@@ -167,7 +161,7 @@ export default function AuthPage() {
             disabled={busy}
             className="h-11 rounded-ctl bg-accent text-sm font-semibold text-on-accent hover:brightness-110"
           >
-            {busy ? 'Please wait…' : isLogin ? 'Log in' : 'Create account'}
+            {busy ? 'Please Wait…' : isLogin ? 'Log In' : 'Create Account'}
           </button>
         </form>
 
