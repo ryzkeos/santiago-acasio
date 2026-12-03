@@ -4,6 +4,10 @@ import { openDb, applySchema } from './connection.js';
 import { DB_PATH } from '../config.js';
 import { normalizeTitle } from '../services/titles.js';
 import { sellers, edges, buyers } from './seedData.js';
+import { hashPassword } from '../services/auth.js';
+
+// The shared admin account for the Arkeos demo, created with every seed.
+export const ADMIN = { username: 'admin@local.com', password: 'admin777', name: 'John Ruenz', contact: '0917 000 0001' };
 
 /**
  * Drops all tables, recreates the schema and inserts the demo data, in one transaction.
@@ -38,6 +42,12 @@ export function seedDatabase(db) {
       counts.edges++;
     }
 
+    const admin = db.prepare(
+      `INSERT INTO users (username, password_hash, name, contact) VALUES (?, ?, ?, ?)`,
+    );
+    admin.run(ADMIN.username, hashPassword(ADMIN.password), ADMIN.name, ADMIN.contact);
+    counts.admin = 1;
+
     const addBuyer = db.prepare(
       `INSERT INTO buyers (id, name, contact, business_name, looking_for_1, looking_for_2, x, y)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -60,7 +70,7 @@ function main() {
   const c = seedDatabase(db);
   db.close();
   console.log(
-    `Seeded ${c.sellers} sellers, ${c.edges} routes, ${c.listings} listings, ${c.buyers} buyer. Restart the server if it is running.`,
+    `Seeded ${c.sellers} sellers, ${c.edges} routes, ${c.listings} listings, ${c.buyers} buyer. Admin: ${ADMIN.username} / ${ADMIN.password}`,
   );
 }
 
