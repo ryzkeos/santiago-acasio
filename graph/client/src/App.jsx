@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import Header from './components/Header.jsx';
 import BuyerPanel from './components/BuyerPanel.jsx';
+import FilterPanel from './components/FilterPanel.jsx';
 import SellerPanel from './components/SellerPanel.jsx';
-import ResultsTable from './components/ResultsTable.jsx';
 import MapPanel from './components/MapPanel.jsx';
 import StatusBar from './components/StatusBar.jsx';
 import AuthPage from './components/AuthPage.jsx';
 import * as api from './services/api.js';
+import { buildCatalog, normalizeTitle } from './services/catalog.js';
 import { alternatives, loadNet, routesFrom } from './services/roads.js';
 
 const load = (k, d) => {
@@ -29,7 +30,10 @@ function Dashboard({ user, onSignOut }) {
   const [extra, setExtra] = useState(() => load('shops_extra', []));
   const [saved, setSaved] = useState(() => load(`navs_${user.id}`, []));
   const [buyer, setBuyer] = useState(null);
-  const [filter, setFilter] = useState('');
+  const [query, setQuery] = useState('');
+  const [comic, setComic] = useState(null);
+  const [stock, setStock] = useState(() => load('stock', {}));
+  const [baseTitles, setBaseTitles] = useState([]);
   const [shopName, setShopName] = useState('');
   const [shopPin, setShopPin] = useState(null);
   const [mode, setMode] = useState('buyer');
@@ -44,6 +48,7 @@ function Dashboard({ user, onSignOut }) {
 
   useEffect(() => {
     loadNet().then(setNet).catch(() => say('error', 'Could not load roads.'));
+    api.getSellers().then((s) => setBaseTitles(buildCatalog(s).map((c) => c.title))).catch(() => {});
   }, []);
 
   const shops = useMemo(() => (net ? [...net.shops, ...extra] : []), [net, extra]);
@@ -51,9 +56,15 @@ function Dashboard({ user, onSignOut }) {
     () => (buyer && net ? routesFrom(net, buyer, shops).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity)) : shops),
     [net, shops, buyer],
   );
-  const rows = routed.filter(
-    (r) => r.name.toLowerCase().includes(filter.trim().toLowerCase()) && (maxKm === null || r.km == null || r.km <= maxKm),
-  );
+  const has = (id, key) => (stock[id] ?? []).some((t) => normalizeTitle(t) === key);
+  const comics = useMemo(() => {
+    const byKey = new Map();
+    [...baseTitles, ...Object.values(stock).flat()].forEach((t) => byKey.has(normalizeTitle(t)) || byKey.set(normalizeTitle(t), t));
+    return [...byKey]
+      .map(([key, title]) => ({ key, title, count: shops.filter((s) => has(s.id, key)).length }))
+      .sort((x, y) => x.title.localeCompare(y.title, undefined, { numeric: true, sensitivity: 'base' }));
+  }, [baseTitles, stock, shops]);
+  const rows = routed.filter((r) => (!comic || has(r.id, comic)) && (maxKm === null || r.km == null || r.km <= maxKm));
   const selected = rows.find((r) => r.id === selectedId) ?? (buyer ? rows.find((r) => r.line) ?? null : null);
   const routes = useMemo(() => (net && buyer && selected?.line ? alternatives(net, buyer, selected, 3) : []), [net, buyer, selected?.id]);
   const route = routes[routeIdx] ?? routes[0] ?? null;
@@ -104,6 +115,18 @@ function Dashboard({ user, onSignOut }) {
     say('success', 'Shop saved.');
   }
 
+  function changeStock(id, fn) {
+    const next = { ...stock, [id]: fn(stock[id] ?? []) };
+    setStock(next);
+    store('stock', next);
+  }
+
+  const addStock = (title) => {
+    const t = title.trim().replace(/\s+/g, ' ');
+    changeStock(selected.id, (list) => (list.some((x) => normalizeTitle(x) === normalizeTitle(t)) ? list : [...list, t]));
+  };
+  const removeStock = (t) => changeStock(selected.id, (list) => list.filter((x) => x !== t));
+
   function saveNav() {
     if (!route) return say('error', 'Select a shop first.');
     const next = [{ id: selected.id, name: selected.name, km: route.km }, ...saved.filter((s) => s.id !== selected.id)];
@@ -118,16 +141,10 @@ function Dashboard({ user, onSignOut }) {
 
       <div className="layout">
         <aside className="aside">
-          {mode === 'seller' && admin ? (
-            <SellerPanel name={shopName} onName={setShopName} pin={shopPin} pinning={pinMode === 'shop'} onPin={() => startPin('shop')} onSave={saveShop} />
-          ) : (
-            <BuyerPanel
-              filter={filter} onFilter={setFilter} maxKm={maxKm} onMaxKm={setMaxKm} located={!!buyer}
-              pinning={pinMode === 'buyer'} onPin={() => startPin('buyer')} onLocate={locate}
-              shop={selected} routes={routes} routeIndex={routeIdx} onRoute={setRouteIdx} onSave={saveNav}
-              saved={saved} onPick={setSelectedId}
-            />
-          )}
+          <FilterPanel
+            comics={comics} query={query} onQuery={setQuery} comic={comic} onComic={setComic} maxKm={maxKm} onMaxKm={setMaxKm}
+            located={!!buyer} rows={rows} total={routed.length} selectedId={selected?.id ?? null} onSelect={setSelectedId}
+          />
         </aside>
 
         <main className="main-wrap">
@@ -153,8 +170,18 @@ function Dashboard({ user, onSignOut }) {
           </section>
         </main>
 
-        <aside className="aside aside--right" aria-label="All shops">
-          <ResultsTable rows={rows} total={routed.length} located={!!buyer} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
+        <aside className="aside aside--right" aria-label="Details">
+          {mode === 'seller' && admin ? (
+            <SellerPanel name={shopName} onName={setShopName} pin={shopPin} pinning={pinMode === 'shop'} onPin={() => startPin('shop')} onSave={saveShop} />
+          ) : (
+            <BuyerPanel
+              located={!!buyer} pinning={pinMode === 'buyer'} onPin={() => startPin('buyer')} onLocate={locate}
+              shop={selected} stock={selected ? stock[selected.id] ?? [] : []} admin={admin}
+              onAddStock={addStock} onRemoveStock={removeStock}
+              routes={routes} routeIndex={routeIdx} onRoute={setRouteIdx} onSave={saveNav} saved={saved} onPick={setSelectedId}
+            />
+          )}
+          <datalist id="comic-options">{comics.map((c) => <option key={c.key} value={c.title} />)}</datalist>
         </aside>
       </div>
 

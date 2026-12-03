@@ -1,28 +1,17 @@
+import { useState } from 'react';
 import Field from './Field.jsx';
 
-const RANGES = [null, 2, 5, 10];
 const mins = (km) => Math.max(1, Math.round((km / 25) * 60));
 
 export default function BuyerPanel({
-  filter, onFilter, maxKm, onMaxKm, located, pinning, onPin, onLocate,
-  shop, routes, routeIndex, onRoute, onSave, saved, onPick,
+  located, pinning, onPin, onLocate, shop, stock, admin, onAddStock, onRemoveStock,
+  routes, routeIndex, onRoute, onSave, saved, onPick,
 }) {
+  const [title, setTitle] = useState('');
   return (
     <section aria-labelledby="buyer-heading" className="panel-form">
       <div className="panel-title-row">
-        <h2 id="buyer-heading" className="panel-title">Find A Shop</h2>
-      </div>
-
-      <div className="block">
-        <h3 className="step-title">Filters</h3>
-        <Field id="filter" label="Name" optional value={filter} onChange={onFilter} />
-        <div className="chips" role="group" aria-label="Maximum distance">
-          {RANGES.map((r) => (
-            <button type="button" key={r ?? 'any'} className={`chip${maxKm === r ? ' chip--on' : ''}`} aria-pressed={maxKm === r} disabled={r !== null && !located} onClick={() => onMaxKm(r)}>
-              {r === null ? 'Any Distance' : `≤ ${r} km`}
-            </button>
-          ))}
-        </div>
+        <h2 id="buyer-heading" className="panel-title">Details</h2>
       </div>
 
       <div className="block">
@@ -46,6 +35,27 @@ export default function BuyerPanel({
           </div>
         ) : <p className="empty-note">Click a shop on the map or in the list.</p>}
       </div>
+
+      {shop && (
+        <div className="block">
+          <h3 className="step-title">Comics In Stock</h3>
+          {stock.length === 0 && <p className="empty-note">No comics listed.</p>}
+          <ul className="stock-list">
+            {stock.map((t) => (
+              <li key={t}>
+                <span>{t}</span>
+                {admin && <button type="button" className="btn btn--link btn--inline" aria-label={`Remove ${t}`} onClick={() => onRemoveStock(t)}>Remove</button>}
+              </li>
+            ))}
+          </ul>
+          {admin && (
+            <form className="stock-form" onSubmit={(e) => { e.preventDefault(); if (title.trim()) { onAddStock(title); setTitle(''); } }}>
+              <Field id="add-comic" label="Add Comic" list="comic-options" value={title} onChange={setTitle} />
+              <button type="submit" className="btn btn--secondary btn--block">Add Comic</button>
+            </form>
+          )}
+        </div>
+      )}
 
       <div className="block">
         <h3 className="step-title">Routes</h3>
