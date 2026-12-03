@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import Database from 'better-sqlite3';
+import { seedStarterShops } from './shops.js';
 import { DB_PATH } from '../config.js';
 
 const schemaSql = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -10,9 +11,13 @@ const schemaSql = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf
  */
 export function applySchema(db) {
   dropPinLimits(db);
+  const hadShops = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'shops'").get());
   db.exec(schemaSql);
+  if (!hadShops) seedStarterShops(db);
   // CREATE TABLE IF NOT EXISTS leaves older databases without the account columns.
   addColumnIfMissing(db, 'buyers', 'user_id', 'INTEGER REFERENCES users(id)');
+  addColumnIfMissing(db, 'users', 'role', "TEXT NOT NULL DEFAULT 'user'");
+  db.exec("UPDATE users SET role = 'admin' WHERE username = 'admin@local.com'");
   addColumnIfMissing(db, 'sellers', 'owner_user_id', 'INTEGER REFERENCES users(id)');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_sellers_owner ON sellers(owner_user_id)');
 }

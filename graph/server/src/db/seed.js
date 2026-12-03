@@ -17,7 +17,7 @@ export const ADMIN = { username: 'admin@local.com', password: 'admin777', name: 
 export function seedDatabase(db) {
   const counts = { sellers: 0, edges: 0, listings: 0, buyers: 0 };
   db.transaction(() => {
-    for (const table of ['saved_results', 'listings', 'edges', 'buyers', 'sellers', 'sessions', 'users']) {
+    for (const table of ['navigations', 'shop_comics', 'shops', 'saved_results', 'listings', 'edges', 'buyers', 'sellers', 'sessions', 'users']) {
       db.exec(`DROP TABLE IF EXISTS ${table}`);
     }
     applySchema(db);
@@ -43,7 +43,7 @@ export function seedDatabase(db) {
     }
 
     const admin = db.prepare(
-      `INSERT INTO users (username, password_hash, name, contact) VALUES (?, ?, ?, ?)`,
+      `INSERT INTO users (username, password_hash, name, contact, role) VALUES (?, ?, ?, ?, 'admin')`,
     );
     admin.run(ADMIN.username, hashPassword(ADMIN.password), ADMIN.name, ADMIN.contact);
     counts.admin = 1;
@@ -67,6 +67,14 @@ function info() {
      FROM sellers s LEFT JOIN listings l ON l.seller_id = s.id ORDER BY s.id, l.title`,
   ).all();
   db.close();
+  const shops = openDb(DB_PATH);
+  console.log('Map Shops');
+  for (const s of shops.prepare('SELECT id, name, street FROM shops ORDER BY id').all()) {
+    const comics = shops.prepare('SELECT title FROM shop_comics WHERE shop_id = ? ORDER BY title').all(s.id).map((c) => c.title);
+    console.log(`  #${s.id} ${s.name}${s.street ? ` · ${s.street}` : ''}: ${comics.join(', ') || 'no comics'}`);
+  }
+  shops.close();
+  console.log('\nDemo Sellers');
   const byId = new Map();
   for (const r of rows) byId.set(r.id, [...(byId.get(r.id) ?? []), r]);
   for (const [id, list] of byId) {

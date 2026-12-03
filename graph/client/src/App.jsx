@@ -10,36 +10,18 @@ import * as api from './services/api.js';
 import { buildCatalog, normalizeTitle } from './services/catalog.js';
 import { alternatives, loadNet, routesFrom } from './services/roads.js';
 
-const load = (k, d) => {
-  try {
-    return JSON.parse(localStorage.getItem(k)) ?? d;
-  } catch {
-    return d;
-  }
-};
-const store = (k, v) => {
-  try {
-    localStorage.setItem(k, JSON.stringify(v));
-  } catch {
-    // storage unavailable
-  }
-};
-
 function Dashboard({ user, onSignOut }) {
   const [net, setNet] = useState(null);
-  const [extra, setExtra] = useState(() => load('shops_extra', []));
-  const [saved, setSaved] = useState(() => load(`navs_${user.id}`, []));
+  const [shops, setShops] = useState([]);
+  const [saved, setSaved] = useState([]);
   const [buyer, setBuyer] = useState(null);
   const [query, setQuery] = useState('');
   const [comic, setComic] = useState(null);
-  const [stock, setStock] = useState(() => load('stock', {}));
   const [baseTitles, setBaseTitles] = useState([]);
   const [shopName, setShopName] = useState('');
   const [shopPin, setShopPin] = useState(null);
   const [shopStreet, setShopStreet] = useState('');
   const [editId, setEditId] = useState(null);
-  const [over, setOver] = useState(() => load('shops_over', {}));
-  const [gone, setGone] = useState(() => load('shops_del', []));
   const [mode, setMode] = useState('buyer');
   const [pinMode, setPinMode] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
@@ -52,18 +34,16 @@ function Dashboard({ user, onSignOut }) {
 
   useEffect(() => {
     loadNet().then(setNet).catch(() => say('error', 'Could not load roads.'));
+    api.getShops().then(setShops).catch((e) => say('error', e.message));
+    api.getNavs().then(setSaved).catch(() => {});
     api.getSellers().then((s) => setBaseTitles(buildCatalog(s).map((c) => c.title))).catch(() => {});
   }, []);
 
-  const shops = useMemo(
-    () => (net ? [...net.shops, ...extra].filter((s) => !gone.includes(s.id)).map((s) => ({ ...s, ...over[s.id] })) : []),
-    [net, extra, over, gone],
-  );
   const routed = useMemo(
     () => (buyer && net ? routesFrom(net, buyer, shops).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity)) : shops),
     [net, shops, buyer],
   );
-  const stockOf = (sh) => stock[sh.id] ?? sh.comics ?? [];
+  const stockOf = (sh) => sh.comics ?? [];
   const has = (id, key) => stockOf(shops.find((x) => x.id === id) ?? {}).some((t) => normalizeTitle(t) === key);
   const comics = useMemo(() => {
     const byKey = new Map();
@@ -71,7 +51,7 @@ function Dashboard({ user, onSignOut }) {
     return [...byKey]
       .map(([key, title]) => ({ key, title, count: shops.filter((s) => has(s.id, key)).length }))
       .sort((x, y) => x.title.localeCompare(y.title, undefined, { numeric: true, sensitivity: 'base' }));
-  }, [baseTitles, stock, shops]);
+  }, [baseTitles, shops]);
   const rows = routed.filter((r) => (!comic || has(r.id, comic)) && (maxKm === null || r.km == null || r.km <= maxKm));
   const selected = rows.find((r) => r.id === selectedId) ?? (buyer ? rows.find((r) => r.line) ?? null : null);
   const routes = useMemo(() => (net && buyer && selected?.line ? alternatives(net, buyer, selected, 3) : []), [net, buyer, selected?.id]);
@@ -101,19 +81,17 @@ function Dashboard({ user, onSignOut }) {
     setMode('seller');
   }
 
-  function deleteShop() {
-    const id = selected.id;
-    if (id.startsWith('X')) {
-      const next = extra.filter((s) => s.id !== id);
-      setExtra(next);
-      store('shops_extra', next);
-    } else {
-      const next = [...gone, id];
-      setGone(next);
-      store('shops_del', next);
+  const apply = (shop) => setShops((list) => list.map((x) => (x.id === shop.id ? shop : x)));
+
+  async function deleteShop() {
+    try {
+      await api.deleteShop(selected.id);
+      setShops((list) => list.filter((x) => x.id !== selected.id));
+      setSelectedId(null);
+      say('success', 'Shop deleted.');
+    } catch (e) {
+      say('error', e.message);
     }
-    setSelectedId(null);
-    say('success', 'Shop deleted.');
   }
 
   function startPin(who) {
@@ -144,46 +122,48 @@ function Dashboard({ user, onSignOut }) {
     say('success', 'Location set.');
   }
 
-  function saveShop() {
+  async function saveShop() {
     if (!admin) return;
     if (!shopName.trim() || (!shopPin && !editId)) return say('error', 'Enter a name and set a location.');
-    const fields = { name: shopName.trim(), street: shopStreet.trim() || null, ...shopPin };
-    if (!editId) {
-      const next = [...extra, { id: `X${Date.now()}`, ...fields }];
-      setExtra(next);
-      store('shops_extra', next);
-    } else if (editId.startsWith('X')) {
-      const next = extra.map((s) => (s.id === editId ? { ...s, ...fields } : s));
-      setExtra(next);
-      store('shops_extra', next);
-    } else {
-      const next = { ...over, [editId]: { ...over[editId], ...fields } };
-      setOver(next);
-      store('shops_over', next);
+    const fields = { name: shopName.trim(), street: shopStreet.trim(), ...shopPin };
+    try {
+      if (editId) apply(await api.updateShop(editId, fields));
+      if (!editId) {
+        const created = await api.createShop(fields);
+        setShops((list) => [...list, created]);
+      }
+      say('success', 'Shop saved.');
+      if (editId) setMode('buyer');
+      resetShopForm();
+    } catch (e) {
+      say('error', e.message);
     }
-    say('success', 'Shop saved.');
-    if (editId) setMode('buyer');
-    resetShopForm();
   }
 
-  function changeStock(id, fn) {
-    const next = { ...stock, [id]: fn(stockOf(selected)) };
-    setStock(next);
-    store('stock', next);
+  async function saveComics(list) {
+    try {
+      apply(await api.setComics(selected.id, list));
+    } catch (e) {
+      say('error', e.message);
+    }
   }
 
   const addStock = (title) => {
     const t = title.trim().replace(/\s+/g, ' ');
-    changeStock(selected.id, (list) => (list.some((x) => normalizeTitle(x) === normalizeTitle(t)) ? list : [...list, t]));
+    const list = stockOf(selected);
+    if (!list.some((x) => normalizeTitle(x) === normalizeTitle(t))) saveComics([...list, t]);
   };
-  const removeStock = (t) => changeStock(selected.id, (list) => list.filter((x) => x !== t));
+  const removeStock = (t) => saveComics(stockOf(selected).filter((x) => x !== t));
 
-  function saveNav() {
+  async function saveNav() {
     if (!route) return say('error', 'Select a shop first.');
-    const next = [{ id: selected.id, name: selected.name, km: route.km }, ...saved.filter((s) => s.id !== selected.id)];
-    setSaved(next);
-    store(`navs_${user.id}`, next);
-    say('success', 'Navigation saved.');
+    try {
+      await api.saveNav({ shopId: selected.id, km: route.km });
+      setSaved(await api.getNavs());
+      say('success', 'Navigation saved.');
+    } catch (e) {
+      say('error', e.message);
+    }
   }
 
   return (
@@ -241,14 +221,12 @@ function Dashboard({ user, onSignOut }) {
   );
 }
 
-const withRole = (u) => u && { ...u, role: load(`role_${u.id}`, 'user') };
-
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined = checking, null = signed out
 
   useEffect(() => {
     api.setUnauthenticatedHandler(() => setUser(null));
-    api.me().then((u) => setUser(withRole(u))).catch(() => setUser(null));
+    api.me().then(setUser).catch(() => setUser(null));
   }, []);
 
   async function signOut() {
@@ -261,7 +239,7 @@ export default function App() {
   }
 
   if (user === undefined) return <div className="auth" aria-busy="true" />;
-  if (user === null) return <AuthPage onAuthed={(u) => setUser(withRole(u))} />;
+  if (user === null) return <AuthPage onAuthed={(u) => setUser(u)} />;
   // Keyed by account so signing out or switching accounts starts from clean state.
   return <Dashboard key={user.id} user={user} onSignOut={signOut} />;
 }

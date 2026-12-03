@@ -1,5 +1,6 @@
 import express from 'express';
 import { createApiRouter, apiErrorHandler } from './routes/api.js';
+import { createShopsRouter } from './routes/shops.js';
 import { createAuthRouter, requireAuth } from './routes/auth.js';
 
 /**
@@ -15,6 +16,7 @@ export function createApp({ db, graphStore }) {
   });
 
   if (db) app.use('/api/auth', createAuthRouter({ db }));
+  if (db) app.use('/api', requireAuth(db), createShopsRouter({ db }));
   if (db && graphStore) app.use('/api', requireAuth(db), createApiRouter({ db, graphStore }));
 
   // JSON 404 for unknown /api routes.

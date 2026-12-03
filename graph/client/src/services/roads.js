@@ -1,13 +1,13 @@
 let cache;
 export async function loadNet() {
   if (cache) return cache;
-  const [r, shops] = await Promise.all([fetch('/roadnet.json').then((x) => x.json()), fetch('/shops.json').then((x) => x.json())]);
+  const r = await fetch('/roadnet.json').then((x) => x.json());
   const adj = r.n.map(() => []);
   r.e.forEach(([a, b, len], i) => {
     adj[a].push([b, len, i, 0]);
     adj[b].push([a, len, i, 1]);
   });
-  cache = { n: r.n, e: r.e, adj, shops };
+  cache = { n: r.n, e: r.e, adj };
   return cache;
 }
 

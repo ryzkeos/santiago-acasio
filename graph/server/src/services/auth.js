@@ -34,7 +34,7 @@ export function getUserBySession(db, token, now = Date.now()) {
   if (!token) return null;
   const row = db
     .prepare(
-      `SELECT u.id, u.username, u.name, u.contact, u.business_name AS businessName, s.expires_at AS expiresAt
+      `SELECT u.id, u.username, u.name, u.contact, u.role, u.business_name AS businessName, s.expires_at AS expiresAt
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
     )
     .get(sha256(token));

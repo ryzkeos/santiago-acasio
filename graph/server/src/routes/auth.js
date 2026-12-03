@@ -53,6 +53,7 @@ export function createAuthRouter({ db }) {
   const publicUser = (u) => ({
     id: u.id, username: u.username, name: u.name, contact: u.contact,
     businessName: u.businessName ?? null,
+    role: u.role ?? 'user',
     hasStore: Boolean(findSellerByOwner(db, u.id)),
   });
   const startSession = (res, userId) => res.setHeader('Set-Cookie', sessionCookie(createSession(db, userId)));
@@ -80,7 +81,7 @@ export function createAuthRouter({ db }) {
     const username = text(req.body?.username);
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const row = db
-      .prepare('SELECT id, username, password_hash AS hash, name, contact, business_name AS businessName FROM users WHERE username = ?')
+      .prepare('SELECT id, username, password_hash AS hash, name, contact, role, business_name AS businessName FROM users WHERE username = ?')
       .get(username);
     const passwordOk = verifyPassword(password, row?.hash ?? DUMMY_HASH);
     if (!row || !passwordOk) throw new HttpError(401, 'INVALID_CREDENTIALS', 'Wrong username or password.');

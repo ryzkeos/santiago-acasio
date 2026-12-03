@@ -6,11 +6,11 @@ export const setUnauthenticatedHandler = (fn) => {
   onUnauthenticated = fn;
 };
 
-async function request(path, body) {
+async function request(path, body, method) {
   let res;
   try {
     res = await fetch(`/api${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
+      method: method ?? (body === undefined ? 'GET' : 'POST'),
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -38,6 +38,13 @@ export const createBuyer = (body) => request('/buyers', body);
 export const search = (body) => request('/search', body);
 export const saveResult = ({ buyerId, sellerId }) => request('/results', { buyerId, sellerId });
 
+export const getShops = async () => (await request('/shops')).shops;
+export const createShop = async (body) => (await request('/shops', body)).shop;
+export const updateShop = async (id, body) => (await request(`/shops/${id}`, body, 'PATCH')).shop;
+export const deleteShop = (id) => request(`/shops/${id}`, undefined, 'DELETE');
+export const setComics = async (id, comics) => (await request(`/shops/${id}/comics`, { comics }, 'PUT')).shop;
+export const getNavs = async () => (await request('/navigations')).navigations.map((n) => ({ id: n.shopId, name: n.name, km: n.km }));
+export const saveNav = (body) => request('/navigations', body);
 export const me = async () => (await request('/auth/me')).user;
 export const signup = async (body) => (await request('/auth/signup', body)).user;
 export const login = async (body) => (await request('/auth/login', body)).user;

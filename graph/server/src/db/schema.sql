@@ -69,3 +69,29 @@ CREATE TABLE IF NOT EXISTS saved_results (
   path           TEXT NOT NULL,                  -- JSON array of vertex ids, e.g. ["YOU","S1","S5"]
   created_at     TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS shops (
+  id         INTEGER PRIMARY KEY,
+  name       TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+  street     TEXT CHECK (street IS NULL OR length(street) <= 80),
+  brand      TEXT CHECK (brand IS NULL OR length(brand) <= 80),
+  lat        REAL NOT NULL CHECK (lat BETWEEN -90 AND 90),
+  lon        REAL NOT NULL CHECK (lon BETWEEN -180 AND 180),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS shop_comics (
+  shop_id   INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  title     TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 80),
+  title_key TEXT NOT NULL,
+  UNIQUE (shop_id, title_key)
+);
+
+CREATE TABLE IF NOT EXISTS navigations (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  shop_id    INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  km         REAL NOT NULL CHECK (km > 0),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (user_id, shop_id)
+);
