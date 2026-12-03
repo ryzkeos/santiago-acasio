@@ -1,10 +1,26 @@
 import { useState } from 'react';
 import Field from './Field.jsx';
 
+function AdminActions({ onEdit, onDelete }) {
+  const [confirming, setConfirming] = useState(false);
+  return confirming ? (
+    <div className="loc-stack">
+      <p className="empty-note">Delete this shop?</p>
+      <button type="button" className="btn btn--danger btn--block" onClick={onDelete}>Confirm Delete</button>
+      <button type="button" className="btn btn--secondary btn--block" onClick={() => setConfirming(false)}>Cancel</button>
+    </div>
+  ) : (
+    <div className="loc-stack">
+      <button type="button" className="btn btn--secondary btn--block" onClick={onEdit}>Edit Shop</button>
+      <button type="button" className="btn btn--secondary btn--block" onClick={() => setConfirming(true)}>Delete Shop</button>
+    </div>
+  );
+}
+
 const mins = (km) => Math.max(1, Math.round((km / 25) * 60));
 
 export default function BuyerPanel({
-  located, pinning, onPin, onLocate, shop, stock, admin, onAddStock, onRemoveStock,
+  located, pinning, onPin, onLocate, shop, stock, admin, onAddStock, onRemoveStock, onEdit, onDelete,
   routes, routeIndex, onRoute, onSave, saved, onPick,
 }) {
   const [title, setTitle] = useState('');
@@ -34,6 +50,7 @@ export default function BuyerPanel({
             {shop.km != null && <span className="info-km">{shop.km.toFixed(1)} km · about {mins(shop.km)} min</span>}
           </div>
         ) : <p className="empty-note">Click a shop on the map or in the list.</p>}
+        {shop && admin && <AdminActions key={shop.id} onEdit={onEdit} onDelete={onDelete} />}
       </div>
 
       {shop && (

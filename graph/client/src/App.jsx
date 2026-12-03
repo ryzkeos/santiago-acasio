@@ -36,6 +36,10 @@ function Dashboard({ user, onSignOut }) {
   const [baseTitles, setBaseTitles] = useState([]);
   const [shopName, setShopName] = useState('');
   const [shopPin, setShopPin] = useState(null);
+  const [shopStreet, setShopStreet] = useState('');
+  const [editId, setEditId] = useState(null);
+  const [over, setOver] = useState(() => load('shops_over', {}));
+  const [gone, setGone] = useState(() => load('shops_del', []));
   const [mode, setMode] = useState('buyer');
   const [pinMode, setPinMode] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
@@ -51,7 +55,10 @@ function Dashboard({ user, onSignOut }) {
     api.getSellers().then((s) => setBaseTitles(buildCatalog(s).map((c) => c.title))).catch(() => {});
   }, []);
 
-  const shops = useMemo(() => (net ? [...net.shops, ...extra] : []), [net, extra]);
+  const shops = useMemo(
+    () => (net ? [...net.shops, ...extra].filter((s) => !gone.includes(s.id)).map((s) => ({ ...s, ...over[s.id] })) : []),
+    [net, extra, over, gone],
+  );
   const routed = useMemo(
     () => (buyer && net ? routesFrom(net, buyer, shops).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity)) : shops),
     [net, shops, buyer],
@@ -72,9 +79,41 @@ function Dashboard({ user, onSignOut }) {
 
   useEffect(() => setRouteIdx(0), [selected?.id, buyer]);
 
+  function resetShopForm() {
+    setEditId(null);
+    setShopName('');
+    setShopStreet('');
+    setShopPin(null);
+  }
+
   function changeMode(next) {
     setMode(next);
     setPinMode(null);
+    resetShopForm();
+  }
+
+  function startEdit() {
+    setEditId(selected.id);
+    setShopName(selected.name);
+    setShopStreet(selected.street ?? '');
+    setShopPin(null);
+    setPinMode(null);
+    setMode('seller');
+  }
+
+  function deleteShop() {
+    const id = selected.id;
+    if (id.startsWith('X')) {
+      const next = extra.filter((s) => s.id !== id);
+      setExtra(next);
+      store('shops_extra', next);
+    } else {
+      const next = [...gone, id];
+      setGone(next);
+      store('shops_del', next);
+    }
+    setSelectedId(null);
+    say('success', 'Shop deleted.');
   }
 
   function startPin(who) {
@@ -107,13 +146,24 @@ function Dashboard({ user, onSignOut }) {
 
   function saveShop() {
     if (!admin) return;
-    if (!shopName.trim() || !shopPin) return say('error', 'Enter a name and set a location.');
-    const next = [...extra, { id: `X${Date.now()}`, name: shopName.trim(), ...shopPin }];
-    setExtra(next);
-    store('shops_extra', next);
-    setShopName('');
-    setShopPin(null);
+    if (!shopName.trim() || (!shopPin && !editId)) return say('error', 'Enter a name and set a location.');
+    const fields = { name: shopName.trim(), street: shopStreet.trim() || null, ...shopPin };
+    if (!editId) {
+      const next = [...extra, { id: `X${Date.now()}`, ...fields }];
+      setExtra(next);
+      store('shops_extra', next);
+    } else if (editId.startsWith('X')) {
+      const next = extra.map((s) => (s.id === editId ? { ...s, ...fields } : s));
+      setExtra(next);
+      store('shops_extra', next);
+    } else {
+      const next = { ...over, [editId]: { ...over[editId], ...fields } };
+      setOver(next);
+      store('shops_over', next);
+    }
     say('success', 'Shop saved.');
+    if (editId) setMode('buyer');
+    resetShopForm();
   }
 
   function changeStock(id, fn) {
@@ -173,12 +223,12 @@ function Dashboard({ user, onSignOut }) {
 
         <aside className="aside aside--right" aria-label="Details">
           {mode === 'seller' && admin ? (
-            <SellerPanel name={shopName} onName={setShopName} pin={shopPin} pinning={pinMode === 'shop'} onPin={() => startPin('shop')} onSave={saveShop} />
+            <SellerPanel editing={!!editId} name={shopName} onName={setShopName} street={shopStreet} onStreet={setShopStreet} onCancel={() => changeMode('buyer')} pin={shopPin} pinning={pinMode === 'shop'} onPin={() => startPin('shop')} onSave={saveShop} />
           ) : (
             <BuyerPanel
               located={!!buyer} pinning={pinMode === 'buyer'} onPin={() => startPin('buyer')} onLocate={locate}
               shop={selected} stock={selected ? stockOf(selected) : []} admin={admin}
-              onAddStock={addStock} onRemoveStock={removeStock}
+              onAddStock={addStock} onRemoveStock={removeStock} onEdit={startEdit} onDelete={deleteShop}
               routes={routes} routeIndex={routeIdx} onRoute={setRouteIdx} onSave={saveNav} saved={saved} onPick={setSelectedId}
             />
           )}
