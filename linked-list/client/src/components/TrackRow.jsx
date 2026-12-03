@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import Cover from './Cover';
-import { GripIcon, PlayIcon, TrashIcon } from './icons';
+import { GripIcon, PencilIcon, PlayIcon, TrashIcon } from './icons';
 
 // three bars that bounce while the song plays and hold still while it is paused
 function Equalizer({ paused }) {
@@ -28,7 +28,7 @@ function Highlight({ text, query }) {
   );
 }
 
-export default function TrackRow({ node, number, query, hit, faded, playing, paused, onPlay, onRemove }) {
+export default function TrackRow({ node, number, query, hit, faded, playing, paused, onPlay, onEdit, onRemove }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: node.id,
   });
@@ -47,7 +47,7 @@ export default function TrackRow({ node, number, query, hit, faded, playing, pau
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label={`Drag to reorder: ${title}`}
+        aria-label={`Drag to Reorder: ${title}`}
         className="flex h-11 w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-dim hover:text-text active:cursor-grabbing"
       >
         <GripIcon size={16} />
@@ -78,6 +78,15 @@ export default function TrackRow({ node, number, query, hit, faded, playing, pau
             <Highlight text={band} query={query} />
           </span>
         </span>
+      </button>
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`Edit ${title}`}
+        title="Edit Song"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-bg hover:text-text"
+      >
+        <PencilIcon size={16} />
       </button>
       <button
         type="button"

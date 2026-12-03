@@ -10,6 +10,7 @@ import TrackList from '../components/TrackList';
 import PlayerBar from '../components/PlayerBar';
 import { PlayerProvider } from '../context/PlayerContext';
 import AddSongDialog from '../components/AddSongDialog';
+import EditSongDialog from '../components/EditSongDialog';
 import { CloseIcon } from '../components/icons';
 
 export default function MainPage() {
@@ -19,6 +20,7 @@ export default function MainPage() {
   const [playlists, setPlaylists] = useState(null); // null while loading
   const [loadError, setLoadError] = useState('');
   const [adding, setAdding] = useState(false);
+  const [editingSong, setEditingSong] = useState(null);
 
   const urlId = matchPath('/playlists/:id', pathname)?.params.id;
   const requestedId = urlId ? Number(urlId) : null;
@@ -143,10 +145,12 @@ export default function MainPage() {
               query={list.query}
               hits={list.hits}
               onMove={list.move}
+              onEdit={setEditingSong}
               onRemove={list.remove}
               onAdd={() => setAdding(true)}
             />
             <AddSongDialog open={adding} onClose={() => setAdding(false)} nodes={list.nodes} onInsert={list.insert} />
+            <EditSongDialog song={editingSong} onClose={() => setEditingSong(null)} onSave={list.editSong} />
             <PlayerBar />
           </PlayerProvider>
         )}

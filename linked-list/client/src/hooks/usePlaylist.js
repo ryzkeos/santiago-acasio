@@ -130,6 +130,15 @@ export function usePlaylist(id) {
     [apply]
   );
 
+  // rejects on failure, so the dialog can show the message beside its fields
+  const editSong = useCallback(
+    async (songId, fields) => {
+      await api.patch(`/api/songs/${songId}`, fields);
+      await reload();
+    },
+    [reload]
+  );
+
   const sort = useCallback(
     async (by, dir) => {
       setNotice('');
@@ -177,6 +186,7 @@ export function usePlaylist(id) {
     insert,
     move,
     remove,
+    editSong,
     sort,
     rename,
     setCover,

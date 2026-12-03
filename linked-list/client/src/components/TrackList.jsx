@@ -16,7 +16,7 @@ import { usePlayer } from '../context/PlayerContext';
 import TrackRow from './TrackRow';
 import { PlusIcon } from './icons';
 
-export default function TrackList({ nodes, query, hits, onMove, onRemove, onAdd }) {
+export default function TrackList({ nodes, query, hits, onMove, onEdit, onRemove, onAdd }) {
   const { currentNodeId, isPlaying, play, pause } = usePlayer();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -84,6 +84,7 @@ export default function TrackList({ nodes, query, hits, onMove, onRemove, onAdd 
               playing={node.id === currentNodeId}
               paused={node.id === currentNodeId && !isPlaying}
               onPlay={() => (node.id === currentNodeId && isPlaying ? pause() : play(node.id))}
+              onEdit={() => onEdit(node.song)}
               onRemove={() => onRemove(node.id)}
             />
           ))}

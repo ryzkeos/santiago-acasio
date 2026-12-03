@@ -90,6 +90,23 @@ router.post('/', upload.single('file'), (req, res) => {
   res.status(201).json({ song: toSong({ id, title, band, file_path: req.file.filename }) });
 });
 
+// Edit a song's title and band. Every playlist that holds the song shows the change.
+router.patch('/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const owned = Number.isInteger(id)
+    ? getDb().prepare('SELECT id, file_path FROM songs WHERE id = ? AND user_id = ?').get(id, req.session.userId)
+    : null;
+  if (!owned) return res.status(404).json({ error: 'Song not found' });
+
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  const band = typeof req.body?.band === 'string' ? req.body.band.trim() : '';
+  if (!title || !band) return res.status(400).json({ error: 'A song title and a band name are required' });
+  if (title.length > 200 || band.length > 200) return res.status(400).json({ error: 'Title and band must be 200 characters or fewer' });
+
+  getDb().prepare('UPDATE songs SET title = ?, band = ? WHERE id = ?').run(title, band, id);
+  res.json({ song: toSong({ id, title, band, file_path: owned.file_path }) });
+});
+
 router.delete('/:id', (req, res) => {
   const id = Number(req.params.id);
   // someone else's song is reported the same way as a missing one

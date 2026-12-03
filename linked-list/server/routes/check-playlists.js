@@ -470,6 +470,19 @@ async function main() {
     log(`playlist ${P}: ${api.nodes.length} nodes, head ${pl.head_node_id}, tail ${pl.tail_node_id}`);
   });
 
+  await check('editing a song changes its title and band for every playlist; others cannot edit it', async () => {
+    const edited = await alice.call('PATCH', `/api/songs/${S1.id}`, { title: '  New Title ', band: 'New Band' });
+    assert.strictEqual(edited.status, 200);
+    assert.strictEqual(edited.body.song.title, 'New Title');
+    assert.strictEqual(edited.body.song.band, 'New Band');
+    const shown = (await alice.call('GET', `/api/playlists/${P}`)).body.nodes.find((n) => n.song.id === S1.id);
+    assert.ok(shown === undefined || shown.song.title === 'New Title', 'the playlist must show the new title');
+    assert.strictEqual((await alice.call('PATCH', `/api/songs/${S1.id}`, { title: '', band: 'x' })).status, 400);
+    assert.strictEqual((await alice.call('PATCH', `/api/songs/${S1.id}`, { title: 'x'.repeat(201), band: 'x' })).status, 400);
+    assert.strictEqual((await alice.call('PATCH', '/api/songs/999999', { title: 'a', band: 'b' })).status, 404);
+    assert.strictEqual((await bob.call('PATCH', `/api/songs/${S1.id}`, { title: 'Hijack', band: 'x' })).status, 404);
+  });
+
   await new Promise((r) => server.close(r));
 }
 
