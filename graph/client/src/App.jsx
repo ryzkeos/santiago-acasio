@@ -143,7 +143,7 @@ function Dashboard({ user, onSignOut }) {
         <aside className="aside">
           <FilterPanel
             comics={comics} query={query} onQuery={setQuery} comic={comic} onComic={setComic} maxKm={maxKm} onMaxKm={setMaxKm}
-            located={!!buyer} rows={rows} total={routed.length} selectedId={selected?.id ?? null} onSelect={setSelectedId}
+            onReset={() => { setQuery(''); setComic(null); setMaxKm(null); }} located={!!buyer} rows={rows} total={routed.length} selectedId={selected?.id ?? null} onSelect={setSelectedId}
           />
         </aside>
 

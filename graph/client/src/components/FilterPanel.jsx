@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import Field from './Field.jsx';
 import ResultsTable from './ResultsTable.jsx';
 
 const RANGES = [null, 2, 5, 10];
 
-export default function FilterPanel({ comics, query, onQuery, comic, onComic, maxKm, onMaxKm, located, rows, total, selectedId, onSelect }) {
+export default function FilterPanel({ comics, query, onQuery, comic, onComic, maxKm, onMaxKm, onReset, located, rows, total, selectedId, onSelect }) {
+  const [open, setOpen] = useState(false);
   const q = query.trim().toLowerCase();
   const list = comics.filter((c) => c.title.toLowerCase().includes(q));
   return (
@@ -14,18 +16,30 @@ export default function FilterPanel({ comics, query, onQuery, comic, onComic, ma
 
       <div className="block">
         <h3 className="step-title">Comics</h3>
-        <Field id="comic-search" label="Search Comics" optional value={query} onChange={onQuery} />
-        <ul className="comic-list">
-          {list.length === 0 && <li className="empty-note">No comics found.</li>}
-          {list.map((c) => (
-            <li key={c.key}>
-              <button type="button" className={`comic${comic === c.key ? ' comic--on' : ''}`} aria-pressed={comic === c.key} onClick={() => onComic(comic === c.key ? null : c.key)}>
-                <span className="comic-title">{c.title}</span>
-                <span className="mono small">{c.count}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div
+          className="combo"
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+          onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+        >
+          <Field
+            id="comic-search" label="Search Comics" optional autoComplete="off" value={query}
+            onClick={() => setOpen(true)} onFocus={() => setOpen(true)}
+            onChange={(v) => { onQuery(v); if (comic) onComic(null); setOpen(true); }}
+          />
+          {open && (
+            <ul className="comic-list comic-list--overlay">
+              {list.length === 0 && <li className="empty-note">No comics found.</li>}
+              {list.map((c) => (
+                <li key={c.key}>
+                  <button type="button" className={`comic${comic === c.key ? ' comic--on' : ''}`} onClick={() => { onComic(c.key); onQuery(c.title); setOpen(false); }}>
+                    <span className="comic-title">{c.title}</span>
+                    <span className="mono small">{c.count}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <div className="chips" role="group" aria-label="Maximum distance">
           {RANGES.map((r) => (
             <button type="button" key={r ?? 'any'} className={`chip${maxKm === r ? ' chip--on' : ''}`} aria-pressed={maxKm === r} disabled={r !== null && !located} onClick={() => onMaxKm(r)}>
@@ -33,6 +47,7 @@ export default function FilterPanel({ comics, query, onQuery, comic, onComic, ma
             </button>
           ))}
         </div>
+        <button type="button" className="btn btn--secondary btn--block" onClick={onReset} disabled={!query && !comic && maxKm === null}>Reset Filter</button>
       </div>
 
       <ResultsTable rows={rows} total={total} located={located} selectedId={selectedId} onSelect={onSelect} />

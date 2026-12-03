@@ -396,3 +396,7 @@ button, input { font: inherit; }
 .comic-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stock-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); font-size: var(--fs-sm); }
 .stock-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.combo { position: relative; }
+.comic-list--overlay { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin-top: var(--space-2); padding: var(--space-3); max-height: 240px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 8px 24px rgba(24, 24, 27, 0.18); }
+.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+.chips .chip { width: 100%; padding-inline: var(--space-2); text-align: center; white-space: nowrap; }
