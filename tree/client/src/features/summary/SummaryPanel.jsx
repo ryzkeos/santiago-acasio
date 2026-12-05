@@ -2,7 +2,7 @@ export default function SummaryPanel({ groupName, paths, highlightPath, onSelect
   return (
     <section className="card summary" aria-labelledby="summary-heading">
       <div className="card-heading summary__heading">
-        <h2 id="summary-heading">Summary <span className="muted">· All Paths From {groupName}</span></h2>
+        <h2 id="summary-heading">Paths</h2>
         <span className="muted summary__total">{paths.length} {paths.length === 1 ? 'Path' : 'Paths'}</span>
       </div>
       <ul className="summary__paths">
@@ -12,7 +12,7 @@ export default function SummaryPanel({ groupName, paths, highlightPath, onSelect
             <li key={path.at(-1).id}>
               <button type="button" className="summary__path" aria-pressed={active}
                 onClick={() => onSelect(path, index)} disabled={busy}>
-                <strong>Path {index + 1}</strong>
+                <strong>{index + 1}</strong>
                 <span>{path.map(({ name }) => name).join(' › ')}</span>
               </button>
             </li>

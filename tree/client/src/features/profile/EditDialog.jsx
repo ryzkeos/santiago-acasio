@@ -32,8 +32,8 @@ export default function EditDialog({ selection, draft, onClose, onSave, error, b
         <Field label={isRoot ? 'Group Name' : 'Name'} value={fields.name} onChange={change('name')} aria-required="true" readOnly={busy} data-initial-focus />
         {!isRoot && <Field label={`Relationship To ${parent.name}`} value={fields.relationship} onChange={change('relationship')} maxLength={60} readOnly={busy} />}
         <Field label="First Appearance" value={fields.firstAppearance} onChange={change('firstAppearance')} maxLength={60} readOnly={busy} />
-        <Field label="Short Bio" multiline rows={4} value={fields.bio} onChange={change('bio')} maxLength={280} count={fields.bio.length} readOnly={busy} />
-        {!isRoot && <p className="reason-box">Parent can't be changed: characters stay where they were added.</p>}
+        <Field label="Bio" multiline rows={4} value={fields.bio} onChange={change('bio')} maxLength={280} count={fields.bio.length} readOnly={busy} />
+        {!isRoot && <p className="reason-box">Parent can't be changed.</p>}
         {error && <p className="field__error" role="alert">{error}</p>}
       </form>
     </Dialog>

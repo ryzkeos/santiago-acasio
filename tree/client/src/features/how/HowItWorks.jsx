@@ -22,13 +22,18 @@ export default function HowItWorks({ how, open, onToggle }) {
             <dl className="how__facts">
               <div><dt>Algorithm</dt><dd>{how.algorithm}</dd></div>
               {how.visitOrder && <div><dt>Visit Order</dt><dd className="how__visit-order">{formatVisits(how.visitOrder)}</dd></div>}
-              {how.rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+              {how.rows.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd className={typeof value === 'string' && value.includes(' › ') ? 'how__trail' : undefined}>{value}</dd>
+                </div>
+              ))}
             </dl>
             <dl className="how__facts how__cost">
               {how.cost.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
           </div>
-        ) : <p className="muted">Search, show a path or edit the tree to see the algorithm at work.</p>}
+        ) : <p className="muted">Search or show a path to see the algorithm.</p>}
       </div>
     </section>
   );

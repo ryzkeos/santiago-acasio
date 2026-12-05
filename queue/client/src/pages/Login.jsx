@@ -50,7 +50,7 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)} required />
         </div>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Signing In…' : 'Sign In'}</button>
+        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Signing In…' : 'Sign In'}</button>
       </form>
       </div>
     </div>

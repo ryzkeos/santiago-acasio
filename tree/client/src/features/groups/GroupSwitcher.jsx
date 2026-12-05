@@ -7,7 +7,7 @@ export default function GroupSwitcher({ groups, groupId, onChange, onNewGroup, b
         {!groups.length && <option value="">No Groups Available</option>}
         {groups.map(({ id, name, totalNodes }) => <option key={id} value={id}>{name} · {totalNodes} Characters</option>)}
       </select>
-      {onNewGroup && <button type="button" className="btn btn--secondary" onClick={onNewGroup} disabled={busy}>+ New Group</button>}
+      {onNewGroup && <button type="button" className="btn btn--secondary" onClick={onNewGroup} disabled={busy}>New Group</button>}
     </div>
   );
 }

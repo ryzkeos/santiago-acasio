@@ -108,7 +108,7 @@ export default function SearchBox({ groupId, groupName, value, onChange, onSubmi
             ))}
           </ul>
           {popup && <p role="status" className="search-popover__footer">{popup.totalMatches
-            ? `${popup.totalMatches} ${popup.totalMatches === 1 ? 'match' : 'matches'} · DFS checked ${popup.visitedCount} nodes · ↑↓ to choose · Enter to open`
+            ? `${popup.totalMatches} ${popup.totalMatches === 1 ? 'match' : 'matches'} · ↑↓ to choose · Enter to open`
             : `No characters match "${popup.query}".`}</p>}
         </div>
       </div>

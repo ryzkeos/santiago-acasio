@@ -19,7 +19,7 @@ import {
 import './styles/tokens.css';
 import './styles/app.css';
 
-const INITIAL_STATUS = { tone: 'info', message: 'Search for a character to begin.' };
+const INITIAL_STATUS = { tone: 'info', message: 'Search to begin.' };
 const EMPTY_ADD = { name: '', parentName: '', relationship: '', firstAppearance: '', bio: '' };
 const joinPath = (path) => path.map(({ name }) => name).join(' › ');
 const DFS_COST = [['Time', 'O(N)'], ['Space', 'O(H)']];
@@ -190,8 +190,8 @@ export default function App() {
       const { visitOrder, visitedCount, totalNodes } = result;
       setHow({
         operation: 'Search', algorithm: 'Recursive depth-first search (pre-order)', visitOrder,
-        rows: [['Visited', result.found ? `${visitedCount} of ${totalNodes} nodes, found on visit ${visitedCount}` : `all ${totalNodes} nodes, no match`]],
-        cost: [['Time', 'O(N)'], ['Space', 'O(H) recursion'], ['Tree', `${treeState.totalNodes} nodes · ${treeState.paths.length} leaves`]],
+        rows: [['Visited', result.found ? `${visitedCount} of ${totalNodes} characters, found on visit ${visitedCount}` : `all ${totalNodes} characters, no match`]],
+        cost: [['Time', 'O(N)'], ['Space', 'O(H) recursion'], ['Tree', `${treeState.totalNodes} Characters · ${treeState.paths.length} Paths`]],
       });
       report(result.found ? 'success' : 'error', result.found ? messages.FOUND : messages.NOT_FOUND);
     }
@@ -209,7 +209,7 @@ export default function App() {
     setHow({
       operation: 'Suggest',
       algorithm: 'Pre-order DFS collects matching names and their root paths, then ranks matches by name prefix, word prefix, and substring.',
-      rows: [['Query', query], ['Matches', totalMatches], ['Visited', `${visitedCount} nodes`]],
+      rows: [['Query', query], ['Matches', totalMatches], ['Visited', `${visitedCount} characters`]],
       cost: [['Time', 'O(N·k + M·H)'], ['Space', 'O(H + M·H)']],
     });
   }, []);
@@ -265,7 +265,7 @@ export default function App() {
         setHow({
           operation: 'Relate',
           algorithm: 'Two DFS searches build root paths for A and B; their longest common prefix ends at the lowest common ancestor (LCA).',
-          rows: [['Path A', joinPath(result.pathA)], ['Path B', joinPath(result.pathB)], ['Visited', `${result.visitedCount} node visits`]],
+          rows: [['Path A', joinPath(result.pathA)], ['Path B', joinPath(result.pathB)], ['Visited', `${result.visitedCount} character visits`]],
           cost: DFS_COST,
         });
         report('success', messages.RELATED);
@@ -370,7 +370,7 @@ export default function App() {
       setHow({
         operation: 'New Group',
         algorithm: 'buildGroup(): addNode() per row on a new tree (DFS duplicate + parent checks), then saved in one transaction',
-        rows: [['Group', state.group.name], ['Nodes', state.totalNodes]],
+        rows: [['Group', state.group.name], ['Characters', state.totalNodes]],
         cost: [['Time', 'R rows × O(N)'], ['Space', 'O(N)']],
       });
       report('success', messages.GROUP_CREATED, refreshError);
@@ -420,8 +420,8 @@ export default function App() {
     setSelection(null);
     setHighlightPath(result.path);
     setHow({
-      operation: 'Add Node', algorithm: 'DFS duplicate check → DFS parent search → push into parent.children',
-      rows: [['New Node', result.node.name], ['Parent', result.path.at(-2).name]], cost: DFS_COST,
+      operation: 'Add Character', algorithm: 'DFS duplicate check → DFS parent search → push into parent.children',
+      rows: [['New Character', result.node.name], ['Parent', result.path.at(-2).name]], cost: DFS_COST,
     });
     setAdd({ ...EMPTY_ADD, parentName: result.node.name });
     setAddMoreOpen(false);
@@ -531,8 +531,8 @@ export default function App() {
       setRelationship(null);
       setAdd((values) => ({ ...values, parentName: values.parentName === result.deleted.name ? '' : values.parentName }));
       setHow({
-        operation: 'Delete Node', algorithm: 'DFS path to the node → root, leaf and size checks → remove from parent.children',
-        rows: [['Deleted', result.deleted.name], ['Nodes Now', result.totalNodes]], cost: DFS_COST,
+        operation: 'Delete Character', algorithm: 'DFS path to the node → root, leaf and size checks → remove from parent.children',
+        rows: [['Deleted', result.deleted.name], ['Characters Now', result.totalNodes]], cost: DFS_COST,
       });
     });
   }
@@ -551,7 +551,7 @@ export default function App() {
             <div className="card-heading tree-card__heading">
               <div>
                 <h2 id="tree-heading">{groupName ? `${groupName} Tree` : 'Character Tree'}</h2>
-                {treeState && <p className="tree-card__count muted">Total Nodes <strong>{treeState.totalNodes}</strong> · Minimum {treeState.minNodes}</p>}
+                {treeState && <p className="tree-card__count muted"><strong>{treeState.totalNodes}</strong> {treeState.totalNodes === 1 ? 'Character' : 'Characters'}</p>}
               </div>
               <ul className="tree-legend" aria-label="Tree legend">
                 <li><span className="legend-icon legend-icon--root" />Group</li>

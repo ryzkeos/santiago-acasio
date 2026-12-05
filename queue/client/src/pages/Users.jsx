@@ -124,7 +124,7 @@ export default function Users() {
               <input id="u-password" className="input" type="password" value={form.password} onChange={set('password')} required minLength={6} />
             </div>
           </div>
-          <div><button className="btn btn-primary">Add Clerk</button></div>
+          <div><button className="btn btn-primary btn-block">Add Clerk</button></div>
         </form>
       </div>
     </>

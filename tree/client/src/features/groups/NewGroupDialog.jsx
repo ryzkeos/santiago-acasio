@@ -40,9 +40,7 @@ export default function NewGroupDialog({ draft, error, busy, onClearError, onClo
   return (
     <Dialog title="New Group" onClose={onClose} busy={busy} trigger={trigger} actions={(
       <>
-        <span className="starter__count" aria-live="polite">{complete >= MIN_CHARACTERS
-          ? <>{complete + 1} nodes ✓</>
-          : <><strong>{complete + 1} of 7</strong> nodes filled</>}</span>
+        <span className="starter__count" aria-live="polite">{complete + 1} / 7 {complete >= MIN_CHARACTERS ? '✓' : 'filled'}</span>
         <button type="button" className="btn btn--secondary" onClick={onClose} disabled={busy}>Cancel</button>
         <button className="btn btn--primary" form={formId} disabled={busy || !canCreate}>Create Group</button>
       </>
@@ -51,7 +49,7 @@ export default function NewGroupDialog({ draft, error, busy, onClearError, onClo
         event.preventDefault();
         if (canCreate && !busy) onCreate({ name, characters: rows });
       }}>
-        <p>A group needs at least 7 nodes: the group itself plus 6 characters. Add more anytime after creating it.</p>
+        <p>A group needs at least 7 characters. Add more anytime.</p>
         <Field label="Group Name" value={name} onChange={(event) => changeGroupName(event.target.value)} readOnly={busy}
           aria-required="true" data-initial-focus error={error && !error.row ? error.message : undefined}
           ref={error && !error.row ? errorInput : undefined} />
@@ -79,9 +77,9 @@ export default function NewGroupDialog({ draft, error, busy, onClearError, onClo
           </tbody>
         </table>
         <div className="starter__more">
-          <p className="muted">Parents can be the group or any character listed above it.</p>
+          <p className="muted">Choose the group or a character above.</p>
           <button type="button" className="btn btn--secondary" disabled={busy || rows.length >= MAX_CHARACTERS}
-            onClick={() => setRows((current) => [...current, emptyRow()])}>+ Add Row</button>
+            onClick={() => setRows((current) => [...current, emptyRow()])}>Add Row</button>
         </div>
       </form>
     </Dialog>

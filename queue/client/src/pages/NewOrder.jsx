@@ -127,7 +127,7 @@ export default function NewOrder() {
       </div>
 
       {message && <p className={message.kind === 'error' ? 'error' : 'success'} role="status">{message.text}</p>}
-      <button className="btn btn-primary" disabled={!valid || busy}>Add to On Process Queue</button>
+      <button className="btn btn-primary btn-block" disabled={!valid || busy}>Add to On Process Queue</button>
     </form>
   );
 }

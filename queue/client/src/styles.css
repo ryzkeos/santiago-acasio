@@ -86,6 +86,8 @@ img.avatar { object-fit: cover; }
 .split-main { min-width: 0; overflow-x: auto; }
 @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
 .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row-actions:not(:has(> :not(.btn))) { width: 100%; justify-content: space-between; }
+.row-actions:not(:has(> :not(.btn))) > .btn { flex: 1 1 0; }
 
 /* Components */
 .card {
@@ -104,6 +106,7 @@ img.avatar { object-fit: cover; }
 .btn-secondary { background: var(--surface); border-color: var(--border); }
 .btn-secondary:hover:not(:disabled) { background: var(--bg); }
 .btn-sm { padding: 4px 10px; font-size: 13px; }
+.btn-block { width: 100%; }
 .label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
 .input:focus { border-color: var(--ink); }
 .input {
@@ -113,7 +116,7 @@ img.avatar { object-fit: cover; }
 .input-sm { width: 80px; padding: 4px 8px; }
 .table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
 .table th {
-  background: #F7F8FC; text-align: left; font-size: 12px; text-transform: capitalize;
+  background: #F7F8FC; text-align: left; font-size: 12px; letter-spacing: .01em;
   color: var(--muted); font-weight: 600; padding: 10px 14px; border-bottom: 1px solid var(--border);
 }
 .table td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -129,7 +132,8 @@ img.avatar { object-fit: cover; }
 .stat-grid .card { text-align: center; }
 .stat-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .stat-label {
-  font-size: 12px; font-weight: 700; color: var(--muted);
+  font-size: 12px; font-weight: 700; letter-spacing: .01em;
+  color: var(--muted);
 }
 .stat-value {
   font-family: var(--font-display); font-size: 34px; font-weight: 800;
@@ -170,6 +174,8 @@ img.avatar { object-fit: cover; }
   .main { margin-left: 0; padding: 20px 16px; }
   .form-grid { grid-template-columns: 1fr; }
   .stat-grid { grid-auto-flow: row; }
+  .page-head { flex-direction: column; align-items: stretch; }
+  .page-head > .btn { width: 100%; }
 }
 
 /* New order */
